@@ -302,6 +302,10 @@ SOURCES += \
     wizard/GlobalColorCoefPage.cpp \
     wizard/CustomDistributor.cpp \
     systrayicon/SysTrayIcon.cpp \
+    panel/PanelTheme.cpp \
+    panel/PanelWidgets.cpp \
+    panel/HomePage.cpp \
+    panel/MainPanel.cpp \
     UpdatesProcessor.cpp \
     LightpackCommandLineParser.cpp
 
@@ -361,6 +365,10 @@ HEADERS += \
     wizard/AreaDistributor.hpp \
     wizard/CustomDistributor.hpp \
     systrayicon/SysTrayIcon.hpp \
+    panel/PanelTheme.hpp \
+    panel/PanelWidgets.hpp \
+    panel/HomePage.hpp \
+    panel/MainPanel.hpp \
     UpdatesProcessor.hpp \
     LightpackCommandLineParser.hpp \
     WizardWaitHelper.hpp \

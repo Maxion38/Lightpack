@@ -68,6 +68,7 @@ public:
 	
 	void init();
 	bool isVisible() const;
+	QRect iconGeometry() const { return _qsystray->geometry(); }
 	void showMessage(const QString &title, const QString &text, QSystemTrayIcon::MessageIcon icon = QSystemTrayIcon::Information);
 	void showMessage(const Message msg);
 	void setStatus(const Status status, const QString *arg = NULL);
@@ -82,6 +83,7 @@ signals:
 	void backlightOff();
 	void showSettings();
 	void toggleSettings();
+	void togglePanel(const QRect & trayIconGeometry);
 	void quit();
 
 public slots:

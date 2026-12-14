@@ -1,0 +1,157 @@
+/*
+ * Stylesheet of the compact panel (src/panel). Backgrounds of the window,
+ * title bar and tab bar are painted by MainPanel, so containers stay transparent.
+ */
+
+#mainPanel, #mainPanel QWidget {
+	font-family: "Segoe UI Variable Text", "Segoe UI";
+	font-size: 10pt;
+	color: #e4e4e4;
+}
+
+#pages, #pages > QWidget, QScrollArea, QScrollArea > QWidget > QWidget {
+	background: transparent;
+	border: none;
+}
+
+#panelTitle {
+	font-size: 10.5pt;
+	color: #ececec;
+}
+
+QLabel#hint, QLabel#sliderValue {
+	color: #8c8c8c;
+}
+
+#textDropButton {
+	font-size: 9pt;
+}
+
+QLabel#hint {
+	font-size: 9pt;
+}
+
+QLabel:disabled {
+	color: #5c5c5c;
+}
+
+/* ---- sliders ---- */
+
+QSlider::groove:horizontal {
+	height: 3px;
+	background: #4a4a4a;
+	border-radius: 1px;
+}
+
+QSlider::sub-page:horizontal {
+	background: #c8c8c8;
+	border-radius: 1px;
+}
+
+QSlider::handle:horizontal {
+	width: 14px;
+	height: 14px;
+	margin: -6px 0;
+	border-radius: 7px;
+	background: #d4d4d4;
+}
+
+QSlider::handle:horizontal:hover {
+	background: #f0f0f0;
+}
+
+QSlider::sub-page:horizontal:disabled {
+	background: #4f4f4f;
+}
+
+QSlider::handle:horizontal:disabled {
+	background: #555555;
+}
+
+/* ---- radio buttons ---- */
+
+QRadioButton {
+	spacing: 18px;
+	padding: 4px 0;
+}
+
+QRadioButton::indicator {
+	width: 15px;
+	height: 15px;
+	border: 1.5px solid #bdbdbd;
+	border-radius: 9px;
+	margin-left: 1px;
+	background: transparent;
+}
+
+QRadioButton::indicator:checked {
+	background: qradialgradient(cx: 0.5, cy: 0.5, radius: 0.5, fx: 0.5, fy: 0.5,
+		stop: 0 #d4d4d4, stop: 0.42 #d4d4d4, stop: 0.5 transparent);
+}
+
+/* ---- menus (mode selector, profile switcher, dropdowns) ---- */
+
+QMenu {
+	background: #262626;
+	border: 1px solid #3a3a3a;
+	border-radius: 8px;
+	padding: 6px;
+}
+
+QMenu::item {
+	padding: 8px 18px 8px 12px;
+	border-radius: 6px;
+	color: #e4e4e4;
+}
+
+QMenu::item:selected {
+	background: #333333;
+}
+
+QMenu::icon {
+	padding-left: 8px;
+}
+
+QMenu::indicator {
+	width: 0px;
+}
+
+QMenu::item:checked {
+	color: #ffffff;
+	font-weight: 600;
+}
+
+QMenu::separator {
+	height: 1px;
+	background: #3a3a3a;
+	margin: 5px 8px;
+}
+
+/* ---- tooltips ---- */
+
+QToolTip {
+	background: #2b2b2b;
+	color: #e4e4e4;
+	border: 1px solid #3a3a3a;
+	padding: 5px 8px;
+}
+
+/* ---- scroll bars ---- */
+
+QScrollBar:vertical {
+	background: transparent;
+	width: 8px;
+	margin: 2px;
+}
+
+QScrollBar::handle:vertical {
+	background: #3d3d3d;
+	border-radius: 2px;
+	min-height: 30px;
+}
+
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical,
+QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {
+	background: none;
+	height: 0;
+}

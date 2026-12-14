@@ -290,6 +290,10 @@ void SysTrayIcon::onTrayIcon_Activated(QSystemTrayIcon::ActivationReason reason)
 
 	switch (reason)
 	{
+		case QSystemTrayIcon::Trigger:
+			emit togglePanel(_qsystray->geometry());
+			break;
+
 		case QSystemTrayIcon::DoubleClick:
 			switch (_status)
 			{

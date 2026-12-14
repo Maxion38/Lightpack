@@ -40,6 +40,7 @@
 #include "LogWriter.hpp"
 #include "Plugin.hpp"
 #include "systrayicon/SysTrayIcon.hpp"
+#include "panel/MainPanel.hpp"
 #include "version.h"
 #include <QStringBuilder>
 #include <QScrollBar>
@@ -247,6 +248,7 @@ void SettingsWindow::changePage(int page)
 SettingsWindow::~SettingsWindow()
 {
 	DEBUG_LOW_LEVEL << Q_FUNC_INFO;
+	delete m_panel;
 	if (m_trayIcon)
 		delete m_trayIcon;
 
@@ -1019,9 +1021,14 @@ void SettingsWindow::processMessage(const QString &message)
 		quit();
 	} else if (m_trayIcon != NULL) { // "alreadyRunning"
 		qWarning() << message;
-		m_trayIcon->showMessage(SysTrayIcon::MessageAnotherInstance);
-		this->show();
-		this->activateWindow();
+		// Launching Prismatik again opens its panel
+		if (m_panel) {
+			m_panel->showNear(m_trayIcon->iconGeometry());
+		} else {
+			m_trayIcon->showMessage(SysTrayIcon::MessageAnotherInstance);
+			this->show();
+			this->activateWindow();
+		}
 	}
 }
 
@@ -1947,6 +1954,13 @@ void SettingsWindow::createTrayIcon()
 
 	m_trayIcon->init();
 	connect(this, &SettingsWindow::backlightStatusChanged, this, &SettingsWindow::updateTrayAndActionStates);
+
+	// The compact panel opens with a left click on the tray icon; the classic
+	// window stays available from the tray menu and the panel's gear button.
+	m_panel = new Panel::MainPanel();
+	connect(m_trayIcon, &SysTrayIcon::togglePanel, m_panel, &Panel::MainPanel::toggleNear);
+	connect(m_panel, &Panel::MainPanel::profileSwitchRequested, this, &SettingsWindow::profileTraySwitch);
+	connect(m_panel, &Panel::MainPanel::classicSettingsRequested, this, &SettingsWindow::showSettings);
 }
 
 void SettingsWindow::updateUiFromSettings()

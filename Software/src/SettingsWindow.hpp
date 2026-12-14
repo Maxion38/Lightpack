@@ -47,6 +47,7 @@ namespace Ui {
 
 class GrabManager; // forward declaration
 class SysTrayIcon;
+namespace Panel { class MainPanel; }
 
 class SettingsWindow : public QMainWindow {
 	Q_OBJECT
@@ -293,6 +294,7 @@ private:
 
 	bool m_isHotkeySelectionChanging;
 	SysTrayIcon *m_trayIcon;
+	Panel::MainPanel *m_panel = nullptr;
 
 	QLabel *m_labelStatusIcon;
 	QLabel *labelProfile;

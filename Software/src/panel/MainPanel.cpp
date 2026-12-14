@@ -1,0 +1,303 @@
+/*
+ * MainPanel.cpp
+ */
+
+#include "MainPanel.hpp"
+
+#include <QApplication>
+#include <QButtonGroup>
+#include <QGridLayout>
+#include <QGuiApplication>
+#include <QKeyEvent>
+#include <QLabel>
+#include <QMenu>
+#include <QPainter>
+#include <QPainterPath>
+#include <QScreen>
+#include <QStackedWidget>
+#include <QVBoxLayout>
+
+#include "HomePage.hpp"
+#include "PanelTheme.hpp"
+#include "PanelWidgets.hpp"
+#include "Settings.hpp"
+
+using namespace SettingsScope;
+
+namespace Panel
+{
+using namespace PanelTheme;
+
+namespace
+{
+	// A click on the tray icon first deactivates (and hides) the panel, then
+	// arrives as "toggle": ignore it so that the click closes the panel.
+	constexpr qint64 ReopenGuardMs = 350;
+}
+
+MainPanel::MainPanel(QWidget * parent)
+	: QWidget(parent, Qt::Tool | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint | Qt::NoDropShadowWindowHint)
+{
+	setObjectName(QStringLiteral("mainPanel"));
+	setAttribute(Qt::WA_TranslucentBackground);
+	setWindowTitle(QStringLiteral("Prismatik"));
+	setFixedSize(PanelWidth + 2 * ShadowMargin, PanelHeight + 2 * ShadowMargin);
+	setStyleSheet(PanelTheme::styleSheet());
+
+	auto * layout = new QVBoxLayout(this);
+	layout->setContentsMargins(ShadowMargin, ShadowMargin, ShadowMargin, ShadowMargin);
+	layout->setSpacing(0);
+
+	layout->addWidget(createTitleBar());
+
+	m_pages = new QStackedWidget(this);
+	m_pages->setObjectName(QStringLiteral("pages"));
+	m_pages->addWidget(createPlaceholderPage(tr("Plugins"), tr("Your plugins will be listed here.")));
+	m_home = new HomePage(m_pages);
+	m_pages->addWidget(m_home);
+	m_pages->addWidget(createPlaceholderPage(tr("Brightness"), tr("Brightness, gamma and when to keep the lights on will be set here.")));
+	layout->addWidget(m_pages, 1);
+
+	layout->addWidget(createNavBar());
+
+	m_brightnessPopup = new BrightnessPopup(this);
+	connect(m_brightnessPopup, &BrightnessPopup::valueChanged, this, &MainPanel::setBrightness);
+
+	const Settings * settings = Settings::settingsSingleton();
+	connect(settings, &Settings::currentProfileInited, this, &MainPanel::updateFromSettings);
+	connect(settings, &Settings::currentProfileNameChanged, this, &MainPanel::updateFromSettings);
+	connect(settings, &Settings::deviceBrightnessChanged, this, [this](int value) {
+		m_brightnessPopup->setValue(value);
+		m_sunButton->setToolTip(tr("Overall brightness: %1%").arg(value));
+	});
+
+	showPage(HomePageIndex);
+	updateFromSettings();
+}
+
+QWidget * MainPanel::createTitleBar()
+{
+	auto * bar = new QWidget(this);
+	bar->setObjectName(QStringLiteral("titleBar"));
+	bar->setFixedHeight(TitleBarHeight);
+
+	auto * grid = new QGridLayout(bar);
+	grid->setContentsMargins(10, 0, 10, 0);
+	grid->setHorizontalSpacing(0);
+
+	auto * left = new QHBoxLayout();
+	left->setSpacing(2);
+	m_sunButton = new IconButton(Icon::Sun, 22, bar);
+	m_sunButton->setIconColor(sun());
+	connect(m_sunButton, &IconButton::clicked, this, &MainPanel::showBrightnessPopup);
+	connect(m_sunButton, &IconButton::wheelSteps, this, [this](int steps) {
+		setBrightness(qBound(0, Settings::getDeviceBrightness() + steps * 5, 100));
+	});
+	m_profileButton = new TextDropButton(bar);
+	m_profileButton->setToolTip(tr("Switch profile"));
+	connect(m_profileButton, &TextDropButton::clicked, this, &MainPanel::showProfileMenu);
+	left->addWidget(m_sunButton);
+	left->addWidget(m_profileButton);
+	left->addStretch(1);
+
+	auto * title = new QLabel(QStringLiteral("Prismatik"), bar);
+	title->setObjectName(QStringLiteral("panelTitle"));
+	title->setAlignment(Qt::AlignCenter);
+
+	auto * right = new QHBoxLayout();
+	right->setSpacing(2);
+	right->addStretch(1);
+	auto * gear = new IconButton(Icon::Gear, 18, bar);
+	gear->setToolTip(tr("Classic settings"));
+	connect(gear, &IconButton::clicked, this, &MainPanel::classicSettingsRequested);
+	auto * close = new IconButton(Icon::Close, 18, bar);
+	close->setToolTip(tr("Close"));
+	connect(close, &IconButton::clicked, this, &MainPanel::hide);
+	right->addWidget(gear);
+	right->addWidget(close);
+
+	grid->addLayout(left, 0, 0);
+	grid->addWidget(title, 0, 1);
+	grid->addLayout(right, 0, 2);
+	grid->setColumnStretch(0, 1);
+	grid->setColumnStretch(2, 1);
+	return bar;
+}
+
+QWidget * MainPanel::createNavBar()
+{
+	auto * bar = new QWidget(this);
+	bar->setObjectName(QStringLiteral("navBar"));
+	bar->setFixedHeight(NavBarHeight);
+
+	auto * layout = new QHBoxLayout(bar);
+	layout->setContentsMargins(0, 0, 0, 0);
+	layout->setSpacing(28);
+	layout->addStretch(1);
+
+	m_tabs = new QButtonGroup(this);
+	m_tabs->setExclusive(true);
+	const struct { Icon icon; QString tip; int page; } tabs[] = {
+		{ Icon::Puzzle, tr("Plugins"), PluginsPage },
+		{ Icon::Monitor, tr("Home"), HomePageIndex },
+		{ Icon::Sliders, tr("Settings"), SettingsPage },
+	};
+	for (const auto & tab : tabs) {
+		auto * button = new NavTabButton(tab.icon, tab.tip, bar);
+		m_tabs->addButton(button, tab.page);
+		layout->addWidget(button);
+	}
+	layout->addStretch(1);
+	connect(m_tabs, &QButtonGroup::idClicked, this, &MainPanel::showPage);
+	return bar;
+}
+
+QWidget * MainPanel::createPlaceholderPage(const QString & title, const QString & note)
+{
+	auto * page = new QWidget(m_pages);
+	auto * layout = new QVBoxLayout(page);
+	layout->setContentsMargins(ContentSideMargin, 36, ContentSideMargin, 24);
+	layout->setSpacing(14);
+	layout->addWidget(new SectionHeader(title, page));
+	auto * label = new QLabel(note, page);
+	label->setObjectName(QStringLiteral("hint"));
+	label->setWordWrap(true);
+	label->setAlignment(Qt::AlignHCenter);
+	layout->addWidget(label);
+	layout->addStretch(1);
+	return page;
+}
+
+void MainPanel::showPage(int page)
+{
+	m_pages->setCurrentIndex(page);
+	if (QAbstractButton * button = m_tabs->button(page))
+		button->setChecked(true);
+}
+
+void MainPanel::updateFromSettings()
+{
+	m_profileButton->setText(Settings::getCurrentProfileName());
+	m_profileButton->setFixedSize(m_profileButton->sizeHint());
+	const int brightness = Settings::getDeviceBrightness();
+	m_brightnessPopup->setValue(brightness);
+	m_sunButton->setToolTip(tr("Overall brightness: %1%").arg(brightness));
+	m_home->updateFromSettings();
+}
+
+void MainPanel::setBrightness(int value)
+{
+	if (value != Settings::getDeviceBrightness())
+		Settings::setDeviceBrightness(value);
+}
+
+void MainPanel::showBrightnessPopup()
+{
+	m_brightnessPopup->setValue(Settings::getDeviceBrightness());
+	const QPoint anchor = m_sunButton->mapToGlobal(QPoint(m_sunButton->width() + 2, m_sunButton->height() / 2));
+	m_brightnessPopup->popupAt(anchor);
+}
+
+void MainPanel::showProfileMenu()
+{
+	QMenu menu(this);
+	menu.setObjectName(QStringLiteral("panelMenu"));
+	const QString current = Settings::getCurrentProfileName();
+	for (const QString & name : Settings::findAllProfiles()) {
+		QAction * action = menu.addAction(name);
+		action->setCheckable(true);
+		action->setChecked(name == current);
+	}
+	QAction * chosen = menu.exec(m_profileButton->mapToGlobal(QPoint(0, m_profileButton->height() + 2)));
+	if (chosen && chosen->text() != current)
+		emit profileSwitchRequested(chosen->text());
+}
+
+// ------------------------------------------------------------- show / hide
+
+void MainPanel::toggleNear(const QRect & trayIconGeometry)
+{
+	if (isVisible()) {
+		hide();
+		return;
+	}
+	if (m_sinceAutoHide.isValid() && m_sinceAutoHide.elapsed() < ReopenGuardMs)
+		return;
+	showNear(trayIconGeometry);
+}
+
+void MainPanel::showNear(const QRect & trayIconGeometry)
+{
+	QScreen * screen = trayIconGeometry.isValid() ? QGuiApplication::screenAt(trayIconGeometry.center()) : nullptr;
+	if (!screen)
+		screen = QGuiApplication::primaryScreen();
+	const QRect avail = screen->availableGeometry();
+
+	// Sit in the corner of the work area closest to the tray icon (taskbar
+	// may be at any edge); the transparent shadow margin gives the gap.
+	const QPoint anchor = trayIconGeometry.isValid() ? trayIconGeometry.center() : avail.bottomRight();
+	const int x = anchor.x() > avail.center().x() ? avail.right() - width() + 1 : avail.left();
+	const int y = anchor.y() > avail.center().y() ? avail.bottom() - height() + 1 : avail.top();
+	move(x, y);
+
+	updateFromSettings();
+	show();
+	raise();
+	activateWindow();
+}
+
+void MainPanel::changeEvent(QEvent * event)
+{
+	if (event->type() == QEvent::ActivationChange && isVisible() && !isActiveWindow()
+			&& QApplication::activePopupWidget() == nullptr) {
+		// Like the Windows flyouts: clicking elsewhere closes the panel
+		hide();
+		m_sinceAutoHide.start();
+	}
+	QWidget::changeEvent(event);
+}
+
+void MainPanel::keyPressEvent(QKeyEvent * event)
+{
+	if (event->key() == Qt::Key_Escape) {
+		hide();
+		return;
+	}
+	QWidget::keyPressEvent(event);
+}
+
+// ----------------------------------------------------------------- painting
+
+QRect MainPanel::innerRect() const
+{
+	return rect().adjusted(ShadowMargin, ShadowMargin, -ShadowMargin, -ShadowMargin);
+}
+
+void MainPanel::paintEvent(QPaintEvent *)
+{
+	QPainter p(this);
+	p.setRenderHint(QPainter::Antialiasing);
+	const QRectF inner = innerRect();
+
+	// soft shadow
+	p.setPen(Qt::NoPen);
+	for (int i = ShadowMargin; i > 0; --i) {
+		const double alpha = 34.0 * (1.0 - double(i) / ShadowMargin) * (1.0 - double(i) / ShadowMargin);
+		p.setBrush(QColor(0, 0, 0, int(alpha)));
+		p.drawRoundedRect(inner.adjusted(-i, -i + 3, i, i + 3), CornerRadius + i, CornerRadius + i);
+	}
+
+	QPainterPath clip;
+	clip.addRoundedRect(inner, CornerRadius, CornerRadius);
+	p.setClipPath(clip);
+	p.fillRect(inner, body());
+	p.fillRect(QRectF(inner.left(), inner.top(), inner.width(), TitleBarHeight), titleBar());
+	p.fillRect(QRectF(inner.left(), inner.bottom() - NavBarHeight + 1, inner.width(), NavBarHeight), navBar());
+	p.setClipping(false);
+
+	p.setPen(QPen(QColor(0x34, 0x34, 0x34), 1));
+	p.setBrush(Qt::NoBrush);
+	p.drawRoundedRect(inner.adjusted(0.5, 0.5, -0.5, -0.5), CornerRadius, CornerRadius);
+}
+
+}
