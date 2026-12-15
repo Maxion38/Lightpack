@@ -309,6 +309,7 @@ SOURCES += \
     panel/ModeBodies.cpp \
     panel/MainPanel.cpp \
     panel/Pages.cpp \
+    panel/AboutDialog.cpp \
     panel/AmbianceBody.cpp \
     ambiance/AmbianceEffects.cpp \
     ambiance/AmbianceLibrary.cpp \
@@ -379,6 +380,7 @@ HEADERS += \
     panel/ModeBodies.hpp \
     panel/MainPanel.hpp \
     panel/Pages.hpp \
+    panel/AboutDialog.hpp \
     panel/AmbianceBody.hpp \
     panel/PanelController.hpp \
     ambiance/AmbianceEffects.hpp \

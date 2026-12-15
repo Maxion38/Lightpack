@@ -30,12 +30,14 @@
 #include <QDesktopServices>
 #include <QNetworkReply>
 #include "Settings.hpp"
+#include "panel/PanelTheme.hpp"
 
 SysTrayIcon::SysTrayIcon(QObject *parent) :
 	QObject(parent)
 {
 
 	QMenu *trayIconMenu = new QMenu();
+	PanelTheme::styleMenu(trayIconMenu);
 
 	createActions();
 
@@ -43,9 +45,8 @@ SysTrayIcon::SysTrayIcon(QObject *parent) :
 
 	trayIconMenu->addAction(_switchOnBacklightAction);
 	trayIconMenu->addAction(_switchOffBacklightAction);
-	trayIconMenu->addSeparator();
 	trayIconMenu->addMenu(_profilesMenu);
-	trayIconMenu->addAction(_settingsAction);
+	trayIconMenu->addAction(_openAction);
 	trayIconMenu->addSeparator();
 	trayIconMenu->addAction(_quitAction);
 
@@ -123,11 +124,11 @@ QString SysTrayIcon::toolTip() const
 void SysTrayIcon::retranslateUi()
 {
 	DEBUG_LOW_LEVEL << Q_FUNC_INFO;
-	_switchOnBacklightAction->setText(tr("&Turn on"));
-	_switchOffBacklightAction->setText(tr("&Turn off"));
-	_settingsAction->setText(tr("&Settings"));
-	_quitAction->setText(tr("&Quit"));
-	_profilesMenu->setTitle(tr("&Profiles"));
+	_switchOnBacklightAction->setText(tr("Turn on"));
+	_switchOffBacklightAction->setText(tr("Turn off"));
+	_openAction->setText(tr("Open Prismatik"));
+	_quitAction->setText(tr("Quit"));
+	_profilesMenu->setTitle(tr("Profile"));
 
 	fillProfilesFromSettings();
 
@@ -158,8 +159,7 @@ void SysTrayIcon::setStatus(const Status status, const QString *arg)
 	switch (status)
 	{
 		case SysTrayIcon::StatusOn:
-			_switchOnBacklightAction->setEnabled(false);
-			_switchOffBacklightAction->setEnabled(true);
+			setPossibleActions(false, true);
 			_qsystray->setIcon(QIcon(*_pixmapCache["on32"]));
 
 			if (SettingsScope::Settings::isProfileLoaded())
@@ -167,32 +167,29 @@ void SysTrayIcon::setStatus(const Status status, const QString *arg)
 			break;
 
 		case SysTrayIcon::StatusLockedByApi:
-			_switchOnBacklightAction->setEnabled(false);
-			_switchOffBacklightAction->setEnabled(true);
+			setPossibleActions(false, true);
 			_qsystray->setIcon(QIcon(*_pixmapCache["lock32"]));
 			_qsystray->setToolTip(tr("Device locked via API"));
 			break;
 		case SysTrayIcon::StatusLockedByPlugin:
+			setPossibleActions(false, true);
 			_qsystray->setIcon(QIcon(*_pixmapCache["lock32"]));
 			_qsystray->setToolTip(tr("Device locked via Plugin") + " (" + (*arg) + ")");
 			break;
 		case SysTrayIcon::StatusApiPersist:
-			_switchOnBacklightAction->setEnabled(true);
-			_switchOffBacklightAction->setEnabled(true);
+			setPossibleActions(true, true);
 			_qsystray->setIcon(QIcon(*_pixmapCache["persist32"]));
 			_qsystray->setToolTip(tr("API colors persisted"));
 			break;
 
 		case SysTrayIcon::StatusOff:
-			_switchOnBacklightAction->setEnabled(true);
-			_switchOffBacklightAction->setEnabled(false);
+			setPossibleActions(true, false);
 			_qsystray->setIcon(QIcon(*_pixmapCache["off32"]));
 			_qsystray->setToolTip(tr("Disabled"));
 			break;
 
 		case SysTrayIcon::StatusError:
-			_switchOnBacklightAction->setEnabled(false);
-			_switchOffBacklightAction->setEnabled(true);
+			setPossibleActions(false, true);
 			_qsystray->setIcon(QIcon(*_pixmapCache["error32"]));
 			_qsystray->setToolTip(tr("Error with connection device, verbose in logs"));
 			break;
@@ -253,7 +250,7 @@ void SysTrayIcon::onCheckUpdate_Finished()
 void SysTrayIcon::onProfileAction_Triggered()
 {
 	DEBUG_LOW_LEVEL << Q_FUNC_INFO;
-	QString profileName = static_cast<QAction*>(sender())->text();
+	QString profileName = static_cast<QAction*>(sender())->data().toString();
 	emit profileSwitched(profileName);
 }
 
@@ -339,25 +336,30 @@ void SysTrayIcon::createActions()
 {
 	DEBUG_LOW_LEVEL << Q_FUNC_INFO;
 
-	_switchOnBacklightAction = new QAction(QIcon(":/icons/on.png"), tr("&Turn on"), this);
-	_switchOnBacklightAction->setIconVisibleInMenu(true);
+	using namespace PanelTheme;
+	auto menuIcon = [](Icon kind, const QColor & color) { return makeIcon(kind, 16, color, color); };
+
+	_switchOnBacklightAction = new QAction(menuIcon(Icon::Sun, sun()), tr("Turn on"), this);
 	connect(_switchOnBacklightAction, &QAction::triggered, this, &SysTrayIcon::backlightOn);
 
-	_switchOffBacklightAction = new QAction(QIcon(":/icons/off.png"), tr("&Turn off"), this);
-	_switchOffBacklightAction->setIconVisibleInMenu(true);
+	_switchOffBacklightAction = new QAction(menuIcon(Icon::Moon, icon()), tr("Turn off"), this);
 	connect(_switchOffBacklightAction, &QAction::triggered, this, &SysTrayIcon::backlightOff);
 
+	_profilesMenu = new QMenu(tr("Profile"));
+	styleMenu(_profilesMenu);
+	_profilesMenu->setIcon(menuIcon(Icon::Layers, icon()));
 
-	_profilesMenu = new QMenu(tr("&Profiles"));
-	_profilesMenu->setIcon(QIcon(":/icons/profiles.png"));
-	_profilesMenu->clear();
+	_openAction = new QAction(menuIcon(Icon::Sliders, icon()), tr("Open Prismatik"), this);
+	connect(_openAction, &QAction::triggered, this, [this]() { emit openPanel(_qsystray->geometry()); });
 
-	_settingsAction = new QAction(QIcon(":/icons/settings.png"), tr("&Settings"), this);
-	_settingsAction->setIconVisibleInMenu(true);
-	connect(_settingsAction, &QAction::triggered, this, &SysTrayIcon::showSettings);
-
-	_quitAction = new QAction(tr("&Quit"), this);
+	_quitAction = new QAction(menuIcon(Icon::Close, icon()), tr("Quit"), this);
 	connect(_quitAction, &QAction::triggered, this, &SysTrayIcon::quit);
+}
+
+void SysTrayIcon::setPossibleActions(bool turnOn, bool turnOff)
+{
+	_switchOnBacklightAction->setVisible(turnOn);
+	_switchOffBacklightAction->setVisible(turnOff);
 }
 
 void SysTrayIcon::fillProfilesFromSettings()
@@ -370,7 +372,8 @@ void SysTrayIcon::fillProfilesFromSettings()
 	QStringList profiles = Settings::findAllProfiles();
 
 	for (int i = 0; i < profiles.count(); i++) {
-		profileAction = new QAction(profiles[i], _profilesMenu);
+		profileAction = new QAction(QString(profiles[i]).replace(QLatin1Char('&'), QLatin1String("&&")), _profilesMenu);
+		profileAction->setData(profiles[i]);
 		profileAction->setCheckable(true);
 		if (SettingsScope::Settings::isProfileLoaded() && profiles[i].compare(Settings::getCurrentProfileName()) == 0) {
 			profileAction->setChecked(true);

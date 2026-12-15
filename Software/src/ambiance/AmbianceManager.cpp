@@ -37,6 +37,8 @@ void AmbianceManager::start(bool isEnabled)
 	if (m_isEnabled) {
 		m_lastColors.clear(); // send the first frame even if nothing changed
 		m_sincePlaylistStep.restart();
+		m_sinceFrametime.start();
+		m_framesSent = 0;
 		updateColors();
 		m_timer.start();
 	} else {
@@ -183,8 +185,22 @@ void AmbianceManager::updateColors()
 	}
 
 	const QList<QRgb> colors = toColors(frame, m_intensity / 100.0);
-	if (m_isSendDataOnlyIfColorsChanged && colors == m_lastColors)
+	if (m_isSendDataOnlyIfColorsChanged && colors == m_lastColors) {
+		countFrame(false);
 		return;
+	}
 	m_lastColors = colors;
 	emit updateLedsColors(colors);
+	countFrame(true);
+}
+
+void AmbianceManager::countFrame(bool sent)
+{
+	if (sent)
+		++m_framesSent;
+	if (!m_sinceFrametime.hasExpired(1000))
+		return;
+	const qint64 elapsed = m_sinceFrametime.restart();
+	emit frametime(m_framesSent > 0 ? double(elapsed) / m_framesSent : 0.0);
+	m_framesSent = 0;
 }

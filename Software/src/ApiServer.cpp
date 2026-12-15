@@ -259,6 +259,8 @@ void ApiServer::apiServerSettingsChanged()
 	initPrivateVariables();
 	DEBUG_LOW_LEVEL << Q_FUNC_INFO;
 
+	emit startErrorCleared(); // comes back below if it still cannot start
+
 	if (Settings::isApiEnabled()) {
 		stopListening();
 		startListening();

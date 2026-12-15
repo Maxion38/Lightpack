@@ -14,6 +14,7 @@
 #include <QPainter>
 #include <QProcess>
 #include <QPushButton>
+#include <QStyle>
 #include <QTextDocumentFragment>
 #include <QUrl>
 #include <QUuid>
@@ -21,6 +22,7 @@
 
 #include "Plugin.hpp"
 #include "Settings.hpp"
+#include "AboutDialog.hpp"
 #include "PanelController.hpp"
 #include "debug.h"
 #include "version.h"
@@ -187,7 +189,10 @@ PluginCard::PluginCard(Plugin * plugin, QWidget * parent)
 	: QWidget(parent), m_plugin(plugin)
 {
 	setFixedHeight(80);
-	setToolTip(QTextDocumentFragment::fromHtml(plugin->Description()).toPlainText().trimmed());
+	QString tip = QTextDocumentFragment::fromHtml(plugin->Description()).toPlainText().trimmed();
+	if (!plugin->Author().isEmpty())
+		tip += (tip.isEmpty() ? QString() : QStringLiteral("\n\n")) + tr("By %1").arg(plugin->Author());
+	setToolTip(tip);
 	m_toggle = new ToggleSwitch(QString(), this);
 	m_toggle->setChecked(plugin->isEnabled());
 	m_toggle->setToolTip(tr("Run this plugin"));
@@ -201,6 +206,14 @@ PluginCard::PluginCard(Plugin * plugin, QWidget * parent)
 		emit enabledToggled(m_plugin, on);
 		update();
 	});
+}
+
+void PluginCard::setInControl(bool inControl)
+{
+	if (m_inControl == inControl)
+		return;
+	m_inControl = inControl;
+	update();
 }
 
 QRect PluginCard::handleRect() const
@@ -232,7 +245,7 @@ void PluginCard::paintEvent(QPaintEvent *)
 
 	// texts
 	const int x = iconRect.right() + 14;
-	const int textWidth = width() - x - 70;
+	const int textWidth = width() - x - 56;
 	QFont nameFont = font();
 	nameFont.setPointSizeF(font().pointSizeF() + 0.5);
 	QFont smallFont = font();
@@ -255,14 +268,17 @@ void PluginCard::paintEvent(QPaintEvent *)
 
 	const bool running = m_plugin->state() == QProcess::Running;
 	const bool starting = m_plugin->state() == QProcess::Starting;
-	QString status = running ? tr("Running") : starting ? tr("Starting") : tr("Not running");
+	QString status = m_inControl ? tr("Controls the LEDs") : running ? tr("Running") : starting ? tr("Starting") : tr("Stopped");
 	if (!m_plugin->Version().isEmpty())
 		status += QStringLiteral(" · v") + m_plugin->Version();
+	if (!m_plugin->Author().isEmpty())
+		status += QStringLiteral(" · ") + tr("by %1").arg(m_plugin->Author());
 	p.setPen(Qt::NoPen);
 	p.setBrush(running ? PanelTheme::running() : QColor(0x70, 0x70, 0x70));
 	p.drawEllipse(QPointF(x + 3, y + smallMetrics.height() / 2.0), 3, 3);
 	p.setPen(textSecondary());
-	p.drawText(QRect(x + 12, y, textWidth - 12, smallMetrics.height()), Qt::AlignLeft | Qt::AlignVCenter, status);
+	p.drawText(QRect(x + 12, y, textWidth - 12, smallMetrics.height()), Qt::AlignLeft | Qt::AlignVCenter,
+			   smallMetrics.elidedText(status, Qt::ElideRight, textWidth - 12));
 }
 
 void PluginCard::mousePressEvent(QMouseEvent * event)
@@ -365,6 +381,13 @@ void PluginsPage::setPlugins(const QList<Plugin *> & plugins)
 		m_list->addWidget(card);
 	}
 	m_empty->setVisible(plugins.isEmpty());
+	updateStatus();
+}
+
+void PluginsPage::updateStatus()
+{
+	for (PluginCard * card : std::as_const(m_cards))
+		card->setInControl(m_controller->isPluginInControl(card->plugin()));
 }
 
 void PluginsPage::moveCard(PluginCard * card, int globalY)
@@ -404,6 +427,14 @@ namespace
 		button->setCursor(Qt::PointingHandCursor);
 		return button;
 	}
+
+	QLabel * makeWarning(QWidget * parent)
+	{
+		QLabel * label = makeHint(QString(), parent);
+		label->setStyleSheet(QStringLiteral("color: #f0a37a;"));
+		label->setVisible(false);
+		return label;
+	}
 }
 
 AppPage::AppPage(PanelController * controller, QWidget * parent)
@@ -422,6 +453,14 @@ AppPage::AppPage(PanelController * controller, QWidget * parent)
 	deviceRow->addStretch(1);
 	deviceRow->addWidget(m_deviceStatus);
 	layout->addLayout(deviceRow);
+	m_fps = new QLabel(this);
+	m_fps->setObjectName(QStringLiteral("hint"));
+	addRow(layout, tr("Frame rate"), m_fps);
+	m_fpsWarning = makeWarning(this);
+	layout->addWidget(m_fpsWarning);
+	m_controlledBy = new QLabel(this);
+	m_controlledBy->setObjectName(QStringLiteral("hint"));
+	addRow(layout, tr("Controlled by"), m_controlledBy);
 	auto * wizard = makeButton(tr("Run setup wizard"), this);
 	layout->addWidget(wizard, 0, Qt::AlignLeft);
 	layout->addWidget(makeHint(tr("Choose the device, its port, and where each LED sits. Prismatik restarts into the wizard."), this));
@@ -457,6 +496,8 @@ AppPage::AppPage(PanelController * controller, QWidget * parent)
 	m_apiPort->setValidator(new QIntValidator(1, 65535, m_apiPort));
 	m_apiPort->setFixedWidth(90);
 	addRow(layout, tr("Port"), m_apiPort);
+	m_apiError = makeWarning(this);
+	layout->addWidget(m_apiError);
 	auto * keyRow = new QHBoxLayout();
 	keyRow->setSpacing(8);
 	keyRow->addWidget(new QLabel(tr("Key"), this));
@@ -504,12 +545,18 @@ AppPage::AppPage(PanelController * controller, QWidget * parent)
 	layout->addWidget(about);
 	auto * aboutLinks = new QHBoxLayout();
 	aboutLinks->setSpacing(6);
+	auto * credits = new LinkButton(tr("License and credits"), this);
+	credits->setFixedSize(credits->sizeHint());
+	auto * creditsDot = new QLabel(QStringLiteral("·"), this);
+	creditsDot->setObjectName(QStringLiteral("hint"));
 	auto * project = new LinkButton(tr("Project page"), this);
 	project->setFixedSize(project->sizeHint());
 	auto * dot = new QLabel(QStringLiteral("·"), this);
 	dot->setObjectName(QStringLiteral("hint"));
-	auto * classic = new LinkButton(tr("Classic settings window"), this);
+	auto * classic = new LinkButton(tr("Classic window"), this);
 	classic->setFixedSize(classic->sizeHint());
+	aboutLinks->addWidget(credits);
+	aboutLinks->addWidget(creditsDot);
 	aboutLinks->addWidget(project);
 	aboutLinks->addWidget(dot);
 	aboutLinks->addWidget(classic);
@@ -582,6 +629,11 @@ AppPage::AppPage(PanelController * controller, QWidget * parent)
 		m_controller->setLoggingLevel(level.toInt());
 	});
 	connect(openLogs, &LinkButton::clicked, this, [this]() { m_controller->openLogsFolder(); });
+	connect(credits, &LinkButton::clicked, this, [this]() {
+		AboutDialog(m_controller->deviceFirmware()).exec();
+		window()->raise();
+		window()->activateWindow();
+	});
 	connect(project, &LinkButton::clicked, this, []() {
 		QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/psieg/Lightpack")));
 	});
@@ -614,7 +666,6 @@ void AppPage::updateFromSettings()
 	m_updating = true;
 	m_deviceName->setText(tr("%1 · %n LEDs", nullptr, Settings::getNumberOfLeds(Settings::getConnectedDevice()))
 						  .arg(Settings::getConnectedDeviceName()));
-	m_deviceStatus->setText(m_controller->isDeviceResponding() ? tr("Connected") : tr("Not responding"));
 	m_profileName->setText(Settings::getCurrentProfileName());
 	m_deleteProfile->setEnabled(Settings::findAllProfiles().size() > 1);
 	m_api->setChecked(Settings::isApiEnabled());
@@ -628,6 +679,58 @@ void AppPage::updateFromSettings()
 	m_installUpdates->setEnabled(m_checkUpdates->isChecked());
 	m_logging->setCurrentData(Settings::getDebugLevel());
 	m_updating = false;
+	updateStatus();
+}
+
+void AppPage::updateStatus()
+{
+	m_deviceStatus->setText(m_controller->isDeviceResponding() ? tr("Connected") : tr("Not responding"));
+
+	const bool lightsOn = m_controller->isBacklightOn();
+	const DeviceLocked::DeviceLockStatus lock = m_controller->lockStatus();
+
+	// Frame rate of the current mode; unknown while something else sends the colors
+	const double fps = m_controller->ledFps();
+	const bool showFps = lightsOn && lock == DeviceLocked::Unlocked && fps > 0;
+	if (!lightsOn)
+		m_fps->setText(tr("Lights off"));
+	else if (!showFps)
+		m_fps->setText(QStringLiteral("–"));
+	else if (Settings::getLightpackMode() == Lightpack::AmbilightMode)
+		m_fps->setText(tr("%1 FPS (limit %2)").arg(qRound(fps)).arg(qRound(1000.0 / qMax(1, Settings::getGrabSlowdown()))));
+	else
+		m_fps->setText(tr("%1 FPS").arg(qRound(fps)));
+	m_fpsWarning->setText(tr("This is more than the device's serial port can carry, so the LEDs may lag or flicker. "
+							 "Lower the responsiveness, or raise the baud rate in the setup wizard."));
+	m_fpsWarning->setVisible(showFps && m_controller->isLedFpsTooHigh());
+
+	switch (lock) {
+	case DeviceLocked::Unlocked:
+		m_controlledBy->setText(QStringLiteral("Prismatik"));
+		break;
+	case DeviceLocked::Plugin:
+		m_controlledBy->setText(m_controller->lockingPlugin().isEmpty()
+			? tr("A plugin") : tr("%1 (plugin)").arg(m_controller->lockingPlugin()));
+		break;
+	case DeviceLocked::Api:
+		m_controlledBy->setText(tr("Another app"));
+		break;
+	case DeviceLocked::ApiPersist:
+		m_controlledBy->setText(tr("Colors left by another app"));
+		break;
+	}
+
+	const QString error = m_controller->apiError();
+	const bool hasError = !error.isEmpty() && Settings::isApiEnabled();
+	m_apiError->setText(tr("Remote control could not start on port %1. Another program may be using it: choose another port, "
+						   "or close that program and switch remote control off and on.").arg(Settings::getApiPort()));
+	m_apiError->setToolTip(error);
+	m_apiError->setVisible(hasError);
+	if (m_apiPort->property("error").toBool() != hasError) {
+		m_apiPort->setProperty("error", hasError);
+		m_apiPort->style()->unpolish(m_apiPort);
+		m_apiPort->style()->polish(m_apiPort);
+	}
 }
 
 }

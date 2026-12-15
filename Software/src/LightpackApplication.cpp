@@ -698,6 +698,7 @@ void LightpackApplication::startApiServer()
 	if (!m_noGui)
 	{
 		connect(m_apiServer, &ApiServer::errorOnStartListening, m_settingsWindow, &SettingsWindow::onApiServer_ErrorOnStartListening);
+		connect(m_apiServer, &ApiServer::startErrorCleared, m_settingsWindow, &SettingsWindow::onApiServer_StartErrorCleared);
 	}
 
 	// getcolors reports the mode's colors, without the API overlay
@@ -911,8 +912,10 @@ void LightpackApplication::initGrabManager()
 	connect(m_grabManager, &GrabManager::updateLedsColors,	m_ledDeviceManager, &LedDeviceManager::setColors, Qt::QueuedConnection);
 	connect(m_moodlampManager, &MoodLampManager::updateLedsColors,	m_ledDeviceManager, &LedDeviceManager::setColors, Qt::QueuedConnection);
 	connect(m_ambianceManager, &AmbianceManager::updateLedsColors,	m_ledDeviceManager, &LedDeviceManager::setColors, Qt::QueuedConnection);
-	if (!m_noGui && m_settingsWindow)
+	if (!m_noGui && m_settingsWindow) {
 		connect(m_moodlampManager, &MoodLampManager::moodlampFrametime,		m_settingsWindow, &SettingsWindow::refreshAmbilightEvaluated, Qt::QueuedConnection);
+		connect(m_ambianceManager, &AmbianceManager::frametime,				m_settingsWindow, &SettingsWindow::refreshAmbilightEvaluated, Qt::QueuedConnection);
+	}
 	connect(m_ledDeviceManager, &LedDeviceManager::openDeviceSuccess,				m_grabManager, &GrabManager::ledDeviceOpenSuccess, Qt::QueuedConnection);
 	connect(m_ledDeviceManager, &LedDeviceManager::ioDeviceSuccess,					m_grabManager, &GrabManager::ledDeviceCallSuccess, Qt::QueuedConnection);
 #ifdef SOUNDVIZ_SUPPORT

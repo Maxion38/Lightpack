@@ -54,6 +54,7 @@ public slots:
 	void updateFromSettings();
 	void setPlugins(const QList<Plugin *> & plugins);
 	void setBacklightOn(bool on);
+	void updateStatus(); // frame rate, who controls the LEDs, API errors
 #ifdef SOUNDVIZ_SUPPORT
 	void setSoundVizDevices(const QList<SoundManagerDeviceInfo> & devices, int recommended);
 	void setSoundVizVisualizers(const QList<SoundManagerVisualizerInfo> & visualizers, int recommended);

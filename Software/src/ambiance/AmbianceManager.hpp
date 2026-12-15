@@ -30,6 +30,7 @@ public:
 
 signals:
 	void updateLedsColors(const QList<QRgb> & colors);
+	void frametime(double frameMs); // average over a second; 0 = no frame was sent
 
 public slots:
 	void initFromSettings();
@@ -68,4 +69,8 @@ private:
 	QElapsedTimer m_clock;          // animation time
 	QElapsedTimer m_sincePlaylistStep;
 	QList<QRgb> m_lastColors;
+
+	void countFrame(bool sent);
+	QElapsedTimer m_sinceFrametime;
+	int m_framesSent = 0;
 };

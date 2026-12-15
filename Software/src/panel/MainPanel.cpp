@@ -256,6 +256,12 @@ void MainPanel::setBacklightOn(bool on)
 	updateSunButton();
 }
 
+void MainPanel::updateStatus()
+{
+	m_appPage->updateStatus();
+	m_pluginsPage->updateStatus();
+}
+
 void MainPanel::updateSunButton()
 {
 	m_sunButton->setIconKind(m_backlightOn ? Icon::Sun : Icon::Moon);
@@ -294,6 +300,7 @@ void MainPanel::showBrightnessPopup()
 void MainPanel::showProfileMenu()
 {
 	QMenu menu(this);
+	roundMenu(&menu);
 	menu.setObjectName(QStringLiteral("panelMenu"));
 	const QString current = Settings::getCurrentProfileName();
 	for (const QString & name : Settings::findAllProfiles()) {

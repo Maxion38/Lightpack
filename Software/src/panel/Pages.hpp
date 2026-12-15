@@ -55,6 +55,7 @@ class PluginCard : public QWidget
 public:
 	PluginCard(Plugin * plugin, QWidget * parent = nullptr);
 	Plugin * plugin() const { return m_plugin; }
+	void setInControl(bool inControl);
 	QSize sizeHint() const override { return QSize(300, 80); }
 signals:
 	void enabledToggled(Plugin * plugin, bool enabled);
@@ -70,6 +71,7 @@ private:
 	Plugin * m_plugin;
 	ToggleSwitch * m_toggle;
 	bool m_dragging = false;
+	bool m_inControl = false;
 };
 
 class PluginsPage : public ModeBody
@@ -80,6 +82,7 @@ public:
 public slots:
 	void updateFromSettings() override;
 	void setPlugins(const QList<Plugin *> & plugins);
+	void updateStatus();
 private:
 	void moveCard(PluginCard * card, int globalY);
 	QVBoxLayout * m_list;
@@ -97,16 +100,21 @@ public:
 	AppPage(PanelController * controller, QWidget * parent = nullptr);
 public slots:
 	void updateFromSettings() override;
+	void updateStatus();
 private:
 	bool confirm(const QString & question, const QString & action);
 	PanelController * m_controller;
 	QLabel * m_deviceName;
 	QLabel * m_deviceStatus;
+	QLabel * m_fps;
+	QLabel * m_fpsWarning;
+	QLabel * m_controlledBy;
 	QLineEdit * m_profileName;
 	QPushButton * m_deleteProfile;
 	ToggleSwitch * m_api;
 	ToggleSwitch * m_apiLocalOnly;
 	QLineEdit * m_apiPort;
+	QLabel * m_apiError;
 	QLineEdit * m_apiKey;
 	DropDown * m_language;
 	ToggleSwitch * m_checkUpdates;

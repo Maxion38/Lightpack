@@ -14,6 +14,8 @@
 class QPainter;
 class QRectF;
 
+class QMenu;
+
 namespace PanelTheme
 {
 	// Window
@@ -58,6 +60,7 @@ namespace PanelTheme
 		Lamp,
 		SoundWave,
 		Plus,
+		Layers,
 	};
 
 	// Draws icon into rect (stroke width scales with the rect)
@@ -65,4 +68,10 @@ namespace PanelTheme
 
 	// Icon rendered at 1x and 2x, normal + active (checked/hovered) colors
 	QIcon makeIcon(Icon icon, int size, const QColor & normal, const QColor & active);
+
+	// Lets a menu show the rounded corners of the stylesheet
+	void roundMenu(QMenu * menu);
+
+	// Full look for a menu that is not a child of the panel (tray menu)
+	void styleMenu(QMenu * menu);
 }

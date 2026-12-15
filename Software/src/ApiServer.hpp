@@ -219,6 +219,7 @@ signals:
 	void overlaySet(quint64 owner, const QList<LedOverlay::Pixel> & pixels, bool followBrightness);
 	void overlayCleared(quint64 owner);
 	void errorOnStartListening(QString errorMessage);
+	void startErrorCleared(); // a previous error no longer applies
 	void clearColorBuffers();
 	void updateApiDeviceNumberOfLeds(int value);
 

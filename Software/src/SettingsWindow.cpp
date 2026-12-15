@@ -576,6 +576,8 @@ void SettingsWindow::onPostInit() {
 					+ tr("Installing updates automatically was disabled."));
 				updateJustFailed = true;
 				ui->checkBox_installUpdates->setChecked(false);
+				if (m_panel)
+					m_panel->updateFromSettings();
 			}
 			Settings::setAutoUpdatingVersion(QLatin1String(""));
 		}
@@ -800,6 +802,8 @@ void SettingsWindow::startBacklight()
 		m_deviceLockModule = QLatin1String("");
 
 	updateTrayAndActionStates();
+	if (m_panel)
+		m_panel->updateStatus();
 }
 
 void SettingsWindow::nextProfile()
@@ -992,6 +996,20 @@ void SettingsWindow::onApiServer_ErrorOnStartListening(const QString& errorMessa
 {
 	ui->lineEdit_ApiPort->setStyleSheet(QStringLiteral("background-color:red;"));
 	ui->lineEdit_ApiPort->setToolTip(errorMessage);
+	m_apiError = errorMessage;
+	if (m_panel)
+		m_panel->updateStatus();
+}
+
+void SettingsWindow::onApiServer_StartErrorCleared()
+{
+	if (m_apiError.isEmpty())
+		return;
+	ui->lineEdit_ApiPort->setStyleSheet(QString());
+	ui->lineEdit_ApiPort->setToolTip(ui->label_ApiPort->toolTip());
+	m_apiError.clear();
+	if (m_panel)
+		m_panel->updateStatus();
 }
 
 void SettingsWindow::onPingDeviceEverySecond_Toggled(bool state)
@@ -1225,6 +1243,8 @@ void SettingsWindow::refreshAmbilightEvaluated(double updateResultMs)
 
 	if (updateResultMs != 0)
 		hz = 1000.0 / updateResultMs; /* ms to hz */
+	m_ledFps = hz;
+	m_isLedFpsTooHigh = false;
 
 	QString fpsText = QString::number(hz, 'f', 0);
 	if (ui->comboBox_LightpackModes->currentIndex() == GrabModeIndex) {
@@ -1242,6 +1262,7 @@ void SettingsWindow::refreshAmbilightEvaluated(double updateResultMs)
 		const double theoreticalMaxHz = PrismatikMath::theoreticalMaxFrameRate(ledCount, baudRate);
 
 		DEBUG_HIGH_LEVEL << Q_FUNC_INFO << "Therotical Max Hz for led count and baud rate:" << theoreticalMaxHz << ledCount << baudRate;
+		m_isLedFpsTooHigh = theoreticalMaxHz <= hz;
 		if (theoreticalMaxHz <= hz)
 			qWarning() << Q_FUNC_INFO << hz << "FPS went over theoretical max of" << theoreticalMaxHz;
 
@@ -1270,6 +1291,8 @@ void SettingsWindow::refreshAmbilightEvaluated(double updateResultMs)
 	}
 
 	this->labelFPS->setText(tr("FPS: ") + fpsText);
+	if (m_panel)
+		m_panel->updateStatus();
 }
 
 void SettingsWindow::clearBaudrateWarning()
@@ -1493,6 +1516,13 @@ void SettingsWindow::onLightpackModes_currentIndexChanged(int index)
 void SettingsWindow::onLightpackModeChanged(Lightpack::Mode mode)
 {
 	DEBUG_LOW_LEVEL << Q_FUNC_INFO << mode << ui->comboBox_LightpackModes->currentIndex();
+
+	if (mode != m_ledFpsMode) {
+		// The last measure belongs to the previous mode
+		m_ledFpsMode = mode;
+		m_ledFps = 0;
+		m_isLedFpsTooHigh = false;
+	}
 
 	switch (mode)
 	{
@@ -1955,7 +1985,6 @@ void SettingsWindow::createTrayIcon()
 	DEBUG_LOW_LEVEL << Q_FUNC_INFO;
 	m_trayIcon = new SysTrayIcon();
 	connect(m_trayIcon, &SysTrayIcon::quit, this, &SettingsWindow::quit);
-	connect(m_trayIcon, &SysTrayIcon::showSettings, this, &SettingsWindow::showSettings);
 	connect(m_trayIcon, &SysTrayIcon::toggleSettings, this, &SettingsWindow::toggleSettings);
 	connect(m_trayIcon, &SysTrayIcon::backlightOn, this, &SettingsWindow::backlightOn);
 	connect(m_trayIcon, &SysTrayIcon::backlightOff, this, &SettingsWindow::backlightOff);
@@ -1965,14 +1994,16 @@ void SettingsWindow::createTrayIcon()
 	connect(this, &SettingsWindow::backlightStatusChanged, this, &SettingsWindow::updateTrayAndActionStates);
 
 	// The compact panel opens with a left click on the tray icon; the classic
-	// window stays available from the tray menu and the panel's gear button.
+	// window stays available from the panel's "App & device" page.
 	m_panel = new Panel::MainPanel(this);
 	m_panel->setPlugins(_plugins);
 	m_panel->setBacklightOn(isBacklightOn());
 	connect(this, &SettingsWindow::backlightStatusChanged, m_panel, [this](Backlight::Status) {
 		m_panel->setBacklightOn(isBacklightOn());
+		m_panel->updateStatus();
 	});
 	connect(m_trayIcon, &SysTrayIcon::togglePanel, m_panel, &Panel::MainPanel::toggleNear);
+	connect(m_trayIcon, &SysTrayIcon::openPanel, m_panel, &Panel::MainPanel::showNear);
 	connect(m_panel, &Panel::MainPanel::profileSwitchRequested, this, &SettingsWindow::profileTraySwitch);
 	connect(m_panel, &Panel::MainPanel::classicSettingsRequested, this, &SettingsWindow::showSettings);
 	connect(m_panel, &Panel::MainPanel::ledZonesRequested, this, &SettingsWindow::showLedWidgets);
@@ -2590,6 +2621,17 @@ void SettingsWindow::openLogsFolder()
 bool SettingsWindow::isDeviceResponding() const
 {
 	return m_backlightStatus != Backlight::StatusDeviceError;
+}
+
+QString SettingsWindow::deviceFirmware() const
+{
+	return Settings::getConnectedDevice() == SupportedDevices::DeviceTypeLightpack ? fimwareVersion : QString();
+}
+
+bool SettingsWindow::isPluginInControl(const Plugin * plugin) const
+{
+	return m_deviceLockStatus == DeviceLocked::Plugin && !m_deviceLockKey.isEmpty()
+		&& m_deviceLockKey.first() == plugin->Guid();
 }
 
 void SettingsWindow::runSetupWizard()

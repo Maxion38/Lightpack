@@ -81,7 +81,7 @@ signals:
 	void profileSwitched(const QString &profileName);
 	void backlightOn();
 	void backlightOff();
-	void showSettings();
+	void openPanel(const QRect & trayIconGeometry);
 	void toggleSettings();
 	void togglePanel(const QRect & trayIconGeometry);
 	void quit();
@@ -99,6 +99,8 @@ private slots:
 private:
 	void createActions();
 	void fillProfilesFromSettings();
+	// The menu only offers what makes sense: usually one of the two
+	void setPossibleActions(bool turnOn, bool turnOff);
 
 private:
 	UpdatesProcessor _updatesProcessor;
@@ -106,7 +108,7 @@ private:
 	QSystemTrayIcon * _qsystray;
 	QAction * _switchOnBacklightAction;
 	QAction * _switchOffBacklightAction;
-	QAction * _settingsAction;
+	QAction * _openAction;
 	QAction * _quitAction;
 	QMenu * _profilesMenu;
 	SysTrayIcon::Message _trayMessage;

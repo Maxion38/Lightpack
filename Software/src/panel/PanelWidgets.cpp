@@ -526,6 +526,7 @@ void DropDown::paintEvent(QPaintEvent *)
 void DropDown::showMenu()
 {
 	QMenu menu(this);
+	roundMenu(&menu);
 	menu.setObjectName(QStringLiteral("panelMenu"));
 	for (int i = 0; i < m_items.size(); ++i) {
 		const Item & item = m_items[i];

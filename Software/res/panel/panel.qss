@@ -109,6 +109,13 @@ QMenu::icon {
 	padding-left: 8px;
 }
 
+QMenu::right-arrow {
+	image: url(:/panel/chevron-right.svg);
+	width: 14px;
+	height: 14px;
+	margin-right: 8px;
+}
+
 QMenu::indicator {
 	width: 0px;
 }
@@ -168,6 +175,7 @@ QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {
 	selection-background-color: #4a4a4a;
 }
 #mainPanel QLineEdit#panelEdit:focus { border-color: #5a5a5a; }
+#mainPanel QLineEdit#panelEdit[error="true"] { border-color: #f0a37a; }
 #mainPanel QPushButton#panelButton {
 	background: #2b2b2b;
 	border: 1px solid #3a3a3a;

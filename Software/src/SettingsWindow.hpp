@@ -110,6 +110,7 @@ public slots:
 	void updateVirtualLedsColors(const QList<QRgb> & colors);
 	void requestBacklightStatus();
 	void onApiServer_ErrorOnStartListening(const QString& errorMessage);
+	void onApiServer_StartErrorCleared();
 	void onPingDeviceEverySecond_Toggled(bool state);
 	void processMessage(const QString &message);
 
@@ -318,10 +319,17 @@ public:
 	void setLoggingLevel(int level) override;
 	void openLogsFolder() override;
 	bool isDeviceResponding() const override;
+	QString deviceFirmware() const override;
 	void runSetupWizard() override;
 	void showClassicSettings() override;
 	bool isBacklightOn() const override;
 	void setBacklightOn(bool on) override;
+	double ledFps() const override { return m_ledFps; }
+	bool isLedFpsTooHigh() const override { return m_isLedFpsTooHigh; }
+	DeviceLocked::DeviceLockStatus lockStatus() const override { return m_deviceLockStatus; }
+	QString lockingPlugin() const override { return m_deviceLockModule; }
+	bool isPluginInControl(const Plugin * plugin) const override;
+	QString apiError() const override { return m_apiError; }
 private:
 
 	QLabel *m_labelStatusIcon;
@@ -329,6 +337,10 @@ private:
 	QLabel *labelDevice;
 	QLabel *labelFPS;
 	double m_maxFPS{ 0 };
+	double m_ledFps{ 0 };
+	bool m_isLedFpsTooHigh{ false };
+	Lightpack::Mode m_ledFpsMode{ Lightpack::UnknownMode };
+	QString m_apiError;
 	QTimer m_baudrateWarningClearTimer;
 
 	QCache<QString, QPixmap> m_pixmapCache;

@@ -51,6 +51,7 @@
         <file>icons/persist.png</file>
         <file>plugin-template.ini</file>
         <file>panel/panel.qss</file>
+        <file>panel/chevron-right.svg</file>
         <file>ambiances/presets.json</file>
     </qresource>
 </RCC>

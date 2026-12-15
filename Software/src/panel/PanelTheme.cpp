@@ -5,6 +5,7 @@
 #include "PanelTheme.hpp"
 
 #include <QFile>
+#include <QMenu>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPixmap>
@@ -158,6 +159,11 @@ void paintIcon(QPainter & painter, Icon icon, const QRectF & rect, const QColor 
 		painter.drawLine(QPointF(12, 5.5), QPointF(12, 18.5));
 		painter.drawLine(QPointF(5.5, 12), QPointF(18.5, 12));
 		break;
+	case Icon::Layers:
+		painter.drawPolygon(QPolygonF({ QPointF(12, 4), QPointF(20.5, 8.7), QPointF(12, 13.4), QPointF(3.5, 8.7) }));
+		painter.drawPolyline(QPolygonF({ QPointF(3.5, 12.5), QPointF(12, 17.2), QPointF(20.5, 12.5) }));
+		painter.drawPolyline(QPolygonF({ QPointF(3.5, 16.3), QPointF(12, 21), QPointF(20.5, 16.3) }));
+		break;
 	}
 	painter.restore();
 }
@@ -178,6 +184,19 @@ QIcon makeIcon(Icon icon, int size, const QColor & normal, const QColor & active
 		}
 	}
 	return result;
+}
+
+void roundMenu(QMenu * menu)
+{
+	menu->setWindowFlags(menu->windowFlags() | Qt::FramelessWindowHint | Qt::NoDropShadowWindowHint);
+	menu->setAttribute(Qt::WA_TranslucentBackground);
+}
+
+void styleMenu(QMenu * menu)
+{
+	roundMenu(menu);
+	menu->setStyleSheet(styleSheet() + QStringLiteral(
+		"QMenu { font-family: \"Segoe UI Variable Text\", \"Segoe UI\"; font-size: 10pt; }"));
 }
 
 }
