@@ -145,6 +145,8 @@ void IconButton::paintEvent(QPaintEvent *)
 	QColor color = m_color;
 	if (m_hovered && m_color == PanelTheme::icon())
 		color = iconActive();
+	else if (m_hovered && m_color == textSecondary())
+		color = PanelTheme::text();
 	paintIcon(p, m_icon, iconRect, color);
 }
 

@@ -127,16 +127,9 @@ QWidget * MainPanel::createTitleBar()
 	left->setSpacing(2);
 	m_sunButton = new IconButton(Icon::Sun, 22, bar);
 	m_sunButton->setIconColor(sun());
-	// Hovering the sun shows the brightness slider (not the moon: the lights are off); a double click turns the
-	// lights on or off; a single click does nothing.
-	connect(m_sunButton, &IconButton::clicked, this, [this]() {
-		if (m_sinceSunClick.isValid() && m_sinceSunClick.elapsed() <= QApplication::doubleClickInterval()) {
-			m_sinceSunClick.invalidate();
-			m_controller->setBacklightOn(!m_backlightOn);
-		} else {
-			m_sinceSunClick.start();
-		}
-	});
+	// A click turns the lights on or off. Hovering the sun shows the brightness
+	// slider (not the moon: the lights are off).
+	connect(m_sunButton, &IconButton::clicked, this, [this]() { m_controller->setBacklightOn(!m_backlightOn); });
 	m_sunButton->installEventFilter(this);
 	connect(m_sunButton, &IconButton::wheelSteps, this, [this](int steps) {
 		if (!m_backlightOn)
@@ -146,11 +139,12 @@ QWidget * MainPanel::createTitleBar()
 	m_profileButton = new TextDropButton(bar);
 	connect(m_profileButton, &TextDropButton::clicked, this, &MainPanel::showProfileMenu);
 	left->addWidget(m_sunButton);
-	left->addWidget(m_profileButton);
 	m_undoButton = new IconButton(Icon::Undo, 15, bar);
+	m_undoButton->setIconColor(textSecondary()); // like the profile's name and chevron
 	m_undoButton->setVisible(false);
 	connect(m_undoButton, &IconButton::clicked, this, []() { Settings::undoCurrentProfileChanges(); });
 	left->addWidget(m_undoButton);
+	left->addWidget(m_profileButton);
 	left->addStretch(1);
 
 	auto * title = new QLabel(QStringLiteral("Prismatik"), bar);
@@ -246,10 +240,9 @@ void MainPanel::updateProfileButton()
 	const bool isModified = Settings::isCurrentProfileModified();
 	// Short enough to leave room for the undo button and the title
 	const QString shown = m_profileButton->fontMetrics().elidedText(name, Qt::ElideRight, 78);
-	m_profileButton->setText(isModified ? shown + QLatin1Char('*') : shown);
+	m_profileButton->setText(shown);
 	m_profileButton->setFixedSize(m_profileButton->sizeHint());
-	m_profileButton->setToolTip(isModified ? tr("%1, changed. Click to switch profile").arg(name)
-										   : tr("%1. Click to switch profile").arg(name));
+	m_profileButton->setToolTip(tr("%1. Click to switch profile").arg(name));
 	m_undoButton->setToolTip(tr("Undo the changes made to \"%1\"").arg(name));
 	m_undoButton->setVisible(isModified);
 }
@@ -304,8 +297,8 @@ void MainPanel::updateSunButton()
 {
 	m_sunButton->setIconKind(m_backlightOn ? Icon::Sun : Icon::Moon);
 	m_sunButton->setIconColor(m_backlightOn ? sun() : QColor(0xa9, 0xb8, 0xd6));
-	m_brightnessPopup->setToolTip(tr("Double-click the sun to turn the lights off"));
-	m_sunButton->setToolTip(m_backlightOn ? QString() : tr("Lights off. Double-click to turn them on"));
+	m_brightnessPopup->setToolTip(tr("Click the sun to turn the lights off"));
+	m_sunButton->setToolTip(m_backlightOn ? QString() : tr("Lights off. Click to turn them on"));
 }
 
 bool MainPanel::eventFilter(QObject * watched, QEvent * event)

@@ -103,7 +103,6 @@ private:
 	AppPage * m_appPage = nullptr;
 	QElapsedTimer m_sinceAutoHide;
 	QTimer * m_brightnessHideTimer = nullptr;
-	QElapsedTimer m_sinceSunClick;
 	bool m_backlightOn = true;
 };
 
