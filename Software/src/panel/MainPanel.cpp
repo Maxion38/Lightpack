@@ -19,6 +19,7 @@
 #include <QVBoxLayout>
 
 #include "AmbianceBody.hpp"
+#include "ProfileNameDialog.hpp"
 #include "HomePage.hpp"
 #include "ModeBodies.hpp"
 #include "Pages.hpp"
@@ -62,6 +63,7 @@ MainPanel::MainPanel(PanelController * controller, QWidget * parent)
 	m_pages->addWidget(m_pluginsPage);
 	m_home = new HomePage(m_pages);
 	m_pages->addWidget(m_home);
+	connect(m_home, &HomePage::saveAsNewProfileRequested, this, &MainPanel::saveAsNewProfile);
 
 	m_grabBody = new ScreenGrabbingBody(m_home);
 	m_home->setModeBody(Lightpack::AmbilightMode, m_grabBody);
@@ -101,6 +103,7 @@ MainPanel::MainPanel(PanelController * controller, QWidget * parent)
 	const Settings * settings = Settings::settingsSingleton();
 	connect(settings, &Settings::currentProfileInited, this, &MainPanel::updateFromSettings);
 	connect(settings, &Settings::currentProfileNameChanged, this, &MainPanel::updateFromSettings);
+	connect(settings, &Settings::currentProfileModifiedChanged, this, &MainPanel::updateProfileButton);
 	connect(settings, &Settings::deviceBrightnessChanged, this, [this](int value) {
 		m_brightnessPopup->setValue(value);
 		updateSunButton();
@@ -124,7 +127,7 @@ QWidget * MainPanel::createTitleBar()
 	left->setSpacing(2);
 	m_sunButton = new IconButton(Icon::Sun, 22, bar);
 	m_sunButton->setIconColor(sun());
-	// Hovering the sun shows the brightness slider; a double click turns the
+	// Hovering the sun shows the brightness slider (not the moon: the lights are off); a double click turns the
 	// lights on or off; a single click does nothing.
 	connect(m_sunButton, &IconButton::clicked, this, [this]() {
 		if (m_sinceSunClick.isValid() && m_sinceSunClick.elapsed() <= QApplication::doubleClickInterval()) {
@@ -136,13 +139,18 @@ QWidget * MainPanel::createTitleBar()
 	});
 	m_sunButton->installEventFilter(this);
 	connect(m_sunButton, &IconButton::wheelSteps, this, [this](int steps) {
+		if (!m_backlightOn)
+			return;
 		setBrightness(qBound(0, Settings::getDeviceBrightness() + steps * 5, 100));
 	});
 	m_profileButton = new TextDropButton(bar);
-	m_profileButton->setToolTip(tr("Switch profile"));
 	connect(m_profileButton, &TextDropButton::clicked, this, &MainPanel::showProfileMenu);
 	left->addWidget(m_sunButton);
 	left->addWidget(m_profileButton);
+	m_undoButton = new IconButton(Icon::Undo, 15, bar);
+	m_undoButton->setVisible(false);
+	connect(m_undoButton, &IconButton::clicked, this, []() { Settings::undoCurrentProfileChanges(); });
+	left->addWidget(m_undoButton);
 	left->addStretch(1);
 
 	auto * title = new QLabel(QStringLiteral("Prismatik"), bar);
@@ -217,8 +225,7 @@ void MainPanel::showPage(int page)
 
 void MainPanel::updateFromSettings()
 {
-	m_profileButton->setText(Settings::getCurrentProfileName());
-	m_profileButton->setFixedSize(m_profileButton->sizeHint());
+	updateProfileButton();
 	const int brightness = Settings::getDeviceBrightness();
 	m_brightnessPopup->setValue(brightness);
 	updateSunButton();
@@ -231,6 +238,33 @@ void MainPanel::updateFromSettings()
 #endif
 	m_settingsPage->updateFromSettings();
 	m_appPage->updateFromSettings();
+}
+
+void MainPanel::updateProfileButton()
+{
+	const QString name = Settings::getCurrentProfileName();
+	const bool isModified = Settings::isCurrentProfileModified();
+	// Short enough to leave room for the undo button and the title
+	const QString shown = m_profileButton->fontMetrics().elidedText(name, Qt::ElideRight, 78);
+	m_profileButton->setText(isModified ? shown + QLatin1Char('*') : shown);
+	m_profileButton->setFixedSize(m_profileButton->sizeHint());
+	m_profileButton->setToolTip(isModified ? tr("%1, changed. Click to switch profile").arg(name)
+										   : tr("%1. Click to switch profile").arg(name));
+	m_undoButton->setToolTip(tr("Undo the changes made to \"%1\"").arg(name));
+	m_undoButton->setVisible(isModified);
+}
+
+void MainPanel::saveAsNewProfile()
+{
+	ProfileNameDialog dialog;
+	const bool accepted = dialog.exec() == QDialog::Accepted;
+	if (accepted) {
+		m_controller->createProfile(); // a copy of the current one
+		m_controller->renameCurrentProfile(dialog.name());
+		updateFromSettings();
+	}
+	raise();
+	activateWindow();
 }
 
 void MainPanel::setPlugins(const QList<Plugin *> & plugins)
@@ -254,6 +288,10 @@ void MainPanel::setBacklightOn(bool on)
 {
 	m_backlightOn = on;
 	updateSunButton();
+	if (!on)
+		m_brightnessPopup->hide();
+	else if (isVisible() && m_sunButton->underMouse())
+		showBrightnessPopup();
 }
 
 void MainPanel::updateStatus()
@@ -266,8 +304,8 @@ void MainPanel::updateSunButton()
 {
 	m_sunButton->setIconKind(m_backlightOn ? Icon::Sun : Icon::Moon);
 	m_sunButton->setIconColor(m_backlightOn ? sun() : QColor(0xa9, 0xb8, 0xd6));
-	m_brightnessPopup->setToolTip(m_backlightOn ? tr("Double-click the sun to turn the lights off")
-												: tr("Lights off. Double-click the moon to turn them on"));
+	m_brightnessPopup->setToolTip(tr("Double-click the sun to turn the lights off"));
+	m_sunButton->setToolTip(m_backlightOn ? QString() : tr("Lights off. Double-click to turn them on"));
 }
 
 bool MainPanel::eventFilter(QObject * watched, QEvent * event)
@@ -275,7 +313,7 @@ bool MainPanel::eventFilter(QObject * watched, QEvent * event)
 	if (watched == m_sunButton || watched == m_brightnessPopup) {
 		if (event->type() == QEvent::Enter) {
 			m_brightnessHideTimer->stop();
-			if (!m_brightnessPopup->isVisible())
+			if (m_backlightOn && !m_brightnessPopup->isVisible())
 				showBrightnessPopup();
 		} else if (event->type() == QEvent::Leave) {
 			m_brightnessHideTimer->start();

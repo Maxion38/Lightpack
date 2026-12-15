@@ -31,6 +31,7 @@ public:
 
 private Q_SLOTS:
 	void testLegacyProfileCreatesBackupAndMigrates();
+	void testProfileChangesCanBeUndoneOrKept();
 	void testIdempotentWhenAlreadyLogical();
 	void testNewNonExistentProfileSkipsBackup();
 };

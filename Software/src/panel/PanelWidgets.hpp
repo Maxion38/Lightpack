@@ -87,6 +87,22 @@ private:
 	bool m_hovered = false;
 };
 
+// Round button in the style of the mode selector, with an icon
+class RoundButton : public QAbstractButton
+{
+	Q_OBJECT
+public:
+	explicit RoundButton(PanelTheme::Icon icon, QWidget * parent = nullptr);
+	QSize sizeHint() const override;
+protected:
+	void paintEvent(QPaintEvent * event) override;
+	void enterEvent(QEnterEvent * event) override;
+	void leaveEvent(QEvent * event) override;
+private:
+	PanelTheme::Icon m_icon;
+	bool m_hovered = false;
+};
+
 // Rounded pill showing an icon, a label and a chevron (mode selector)
 class PillButton : public QAbstractButton
 {

@@ -77,6 +77,12 @@ public:
 	static void removeCurrentProfile();
 	static bool isProfileLoaded();
 
+	// Every change is saved to the profile right away. The values from before
+	// are remembered (until Prismatik closes), so changes can be undone.
+	static bool isCurrentProfileModified();
+	static void undoCurrentProfileChanges();
+	static void keepCurrentProfileChanges(); // the current values become the reference
+
 	static QString getCurrentProfileName();
 	/*!
 		use with caution: if there is no profile loaded then it will throw access violation exception
@@ -310,6 +316,7 @@ signals:
 	void currentProfileNameChanged(const QString &);
 	void currentProfileRemoved();
 	void currentProfileInited(const QString &);
+	void currentProfileModifiedChanged(bool isModified);
 	void apiServerSettingsChanged();
 	void apiKeyChanged(const QString &);
 	void expertModeEnabledChanged(bool);
@@ -410,6 +417,12 @@ signals:
 private:
 	static QMutex m_mutex; // for thread-safe access to QSettings* variables
 	static QSettings * m_currentProfile; // using profile
+	// Profile name -> settings changed since it was loaded or kept, with their old value
+	static QHash<QString, QHash<QString, QVariant>> m_profileChanges;
+	static bool m_isProfileModified; // last state announced
+	static void recordChange(const QString & key, const QVariant & newValue); // m_mutex held
+	static bool hasChanges(); // m_mutex held
+	static void announceModified();
 	static QSettings * m_mainConfig;		// store last used profile name, locale and so on
 	static QString m_configDirPath; // path to store app generated stuff
 	static Settings *m_this;

@@ -4,6 +4,7 @@
 
 #include "HomePage.hpp"
 
+#include <QHBoxLayout>
 #include <QLabel>
 #include <QMenu>
 #include <QStackedWidget>
@@ -21,7 +22,7 @@ HomePage::HomePage(QWidget * parent)
 	: QWidget(parent)
 {
 	m_modes = {
-		{ Lightpack::AmbilightMode, PanelTheme::Icon::Monitor, tr("Screen grabbing"), nullptr },
+		{ Lightpack::AmbilightMode, PanelTheme::Icon::Monitor, tr("Ambilight"), nullptr },
 		{ Lightpack::MoodLampMode, PanelTheme::Icon::Lamp, tr("Mood lamp"), nullptr },
 		{ Lightpack::AmbianceMode, PanelTheme::Icon::Sparkle, tr("Ambiance"), nullptr },
 #ifdef SOUNDVIZ_SUPPORT
@@ -36,7 +37,16 @@ HomePage::HomePage(QWidget * parent)
 	m_modeButton = new PillButton(this);
 	m_modeButton->setFixedSize(m_modeButton->sizeHint());
 	m_modeButton->setToolTip(tr("What the LEDs show"));
-	layout->addWidget(m_modeButton, 0, Qt::AlignHCenter);
+	m_profileButton = new RoundButton(PanelTheme::Icon::Plus, this);
+	m_profileButton->setFixedSize(m_profileButton->sizeHint());
+	m_profileButton->setToolTip(tr("Save this setup in a profile"));
+	auto * top = new QHBoxLayout();
+	top->setSpacing(10);
+	top->addStretch(1);
+	top->addWidget(m_modeButton);
+	top->addWidget(m_profileButton);
+	top->addStretch(1);
+	layout->addLayout(top);
 	layout->addSpacing(24);
 
 	m_bodies = new QStackedWidget(this);
@@ -49,6 +59,7 @@ HomePage::HomePage(QWidget * parent)
 	}
 
 	connect(m_modeButton, &PillButton::clicked, this, &HomePage::showModeMenu);
+	connect(m_profileButton, &RoundButton::clicked, this, &HomePage::showProfileMenu);
 	connect(Settings::settingsSingleton(), &Settings::lightpackModeChanged, this, &HomePage::showMode);
 
 	updateFromSettings();
@@ -91,9 +102,32 @@ void HomePage::showMode(Lightpack::Mode mode)
 	m_bodies->setCurrentWidget(e->body);
 }
 
+void HomePage::showProfileMenu()
+{
+	QMenu menu(this);
+	PanelTheme::roundMenu(&menu);
+	menu.setObjectName(QStringLiteral("panelMenu"));
+	QAction * saveAsNew = menu.addAction(PanelTheme::makeIcon(PanelTheme::Icon::Plus, 18, PanelTheme::icon(), PanelTheme::iconActive()),
+										 tr("Save as a new profile..."));
+	const bool isModified = Settings::isCurrentProfileModified();
+	const QString name = fontMetrics().elidedText(Settings::getCurrentProfileName(), Qt::ElideRight, 160)
+		.replace(QLatin1Char('&'), QLatin1String("&&"));
+	QAction * update = menu.addAction(PanelTheme::makeIcon(PanelTheme::Icon::Layers, 18, PanelTheme::icon(), PanelTheme::iconActive()),
+									  isModified ? tr("Update \"%1\"").arg(name) : tr("\"%1\" is up to date").arg(name));
+	update->setEnabled(isModified);
+	// Right-aligned under the button
+	const QPoint corner = m_profileButton->mapToGlobal(QPoint(m_profileButton->width(), m_profileButton->height() + 4));
+	QAction * chosen = menu.exec(corner - QPoint(menu.sizeHint().width(), 0));
+	if (chosen == saveAsNew)
+		emit saveAsNewProfileRequested();
+	else if (chosen && chosen == update)
+		Settings::keepCurrentProfileChanges();
+}
+
 void HomePage::showModeMenu()
 {
 	QMenu menu(this);
+	PanelTheme::roundMenu(&menu);
 	menu.setObjectName(QStringLiteral("panelMenu"));
 	const Lightpack::Mode current = Settings::getLightpackMode();
 	for (const ModeEntry & e : m_modes) {

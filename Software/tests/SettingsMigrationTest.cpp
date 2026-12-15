@@ -119,3 +119,63 @@ void SettingsMigrationTest::testNewNonExistentProfileSkipsBackup()
 
 	QVERIFY(!QFile::exists(profilePath + QStringLiteral(".qt5bak")));
 }
+
+void SettingsMigrationTest::testProfileChangesCanBeUndoneOrKept()
+{
+	using SettingsScope::Settings;
+	QTemporaryDir dir;
+	QVERIFY(dir.isValid());
+	Settings::Initialize(dir.path(), false);
+	QVERIFY(!Settings::isCurrentProfileModified());
+	const QString first = Settings::getCurrentProfileName();
+	const int brightness = Settings::getDeviceBrightness();
+
+	// On/off is not a change; going back to the old value is not one either
+	Settings::setIsBacklightEnabled(!Settings::isBacklightEnabled());
+	QVERIFY(!Settings::isCurrentProfileModified());
+	Settings::setDeviceBrightness(brightness - 7);
+	QVERIFY(Settings::isCurrentProfileModified());
+	Settings::setDeviceBrightness(brightness);
+	QVERIFY(!Settings::isCurrentProfileModified());
+
+	// A new profile starts clean, with the changes; the first one can still undo them
+	Settings::setDeviceBrightness(brightness - 7);
+	Settings::loadOrCreateProfile(QStringLiteral("Second"));
+	QVERIFY(!Settings::isCurrentProfileModified());
+	QCOMPARE(Settings::getDeviceBrightness(), brightness - 7);
+	Settings::loadOrCreateProfile(first);
+	QVERIFY(Settings::isCurrentProfileModified());
+	Settings::undoCurrentProfileChanges();
+	QVERIFY(!Settings::isCurrentProfileModified());
+	QCOMPARE(Settings::getDeviceBrightness(), brightness);
+
+	// Listeners may read the settings (this used to deadlock)
+	QObject listener;
+	QString announcedName;
+	connect(Settings::settingsSingleton(), &Settings::currentProfileNameChanged, &listener, [&announcedName]() {
+		announcedName = Settings::getCurrentProfileName();
+	});
+
+	// Kept changes are the new reference, also after a rename
+	Settings::setDeviceBrightness(brightness - 20);
+	Settings::keepCurrentProfileChanges();
+	QVERIFY(!Settings::isCurrentProfileModified());
+	Settings::setDeviceBrightness(brightness - 30);
+	Settings::renameCurrentProfile(QStringLiteral("Renamed"));
+	QCOMPARE(announcedName, QStringLiteral("Renamed"));
+	QVERIFY(Settings::isCurrentProfileModified());
+	Settings::undoCurrentProfileChanges();
+	QCOMPARE(Settings::getDeviceBrightness(), brightness - 20);
+
+	// A reset can be undone
+	Settings::resetDefaults();
+	QVERIFY(Settings::isCurrentProfileModified());
+	Settings::undoCurrentProfileChanges();
+	QCOMPARE(Settings::getDeviceBrightness(), brightness - 20);
+
+	// The playlist moving on is not a change
+	Settings::setAmbiancePlaylistEnabled(true);
+	Settings::keepCurrentProfileChanges();
+	Settings::setAmbiancePreset(QStringLiteral("Other"));
+	QVERIFY(!Settings::isCurrentProfileModified());
+}

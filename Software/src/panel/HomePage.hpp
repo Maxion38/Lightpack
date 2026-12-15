@@ -18,6 +18,7 @@ class QStackedWidget;
 namespace Panel
 {
 class PillButton;
+class RoundButton;
 
 class HomePage : public QWidget
 {
@@ -27,6 +28,9 @@ public:
 
 	// Adds the body shown when mode is selected
 	void setModeBody(Lightpack::Mode mode, QWidget * body);
+
+signals:
+	void saveAsNewProfileRequested();
 
 public slots:
 	void updateFromSettings();
@@ -40,11 +44,13 @@ private:
 	};
 
 	void showModeMenu();
+	void showProfileMenu();
 	void showMode(Lightpack::Mode mode);
 	const ModeEntry * entry(Lightpack::Mode mode) const;
 
 	QList<ModeEntry> m_modes;
 	PillButton * m_modeButton;
+	RoundButton * m_profileButton;
 	QStackedWidget * m_bodies;
 };
 

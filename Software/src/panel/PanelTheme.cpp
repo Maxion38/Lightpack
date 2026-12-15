@@ -5,6 +5,7 @@
 #include "PanelTheme.hpp"
 
 #include <QFile>
+#include <QImage>
 #include <QMenu>
 #include <QPainter>
 #include <QPainterPath>
@@ -60,6 +61,25 @@ namespace
 	}
 }
 
+namespace
+{
+	// The tray icon's sun and moon, in another color
+	void drawShape(QPainter & painter, const QString & file, const QRectF & rect, const QColor & color)
+	{
+		const QSize size = painter.deviceTransform().mapRect(rect).size().toSize();
+		if (size.isEmpty())
+			return;
+		QImage image = QImage(file).convertToFormat(QImage::Format_ARGB32_Premultiplied)
+			.scaled(size, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+		QPainter tint(&image);
+		tint.setCompositionMode(QPainter::CompositionMode_SourceIn);
+		tint.fillRect(image.rect(), color);
+		tint.end();
+		painter.setRenderHint(QPainter::SmoothPixmapTransform);
+		painter.drawImage(rect, image);
+	}
+}
+
 void paintIcon(QPainter & painter, Icon icon, const QRectF & rect, const QColor & color)
 {
 	painter.save();
@@ -72,27 +92,20 @@ void paintIcon(QPainter & painter, Icon icon, const QRectF & rect, const QColor 
 	painter.setBrush(Qt::NoBrush);
 
 	switch (icon) {
-	case Icon::Sun: {
-		painter.setPen(Qt::NoPen);
-		painter.setBrush(color);
-		painter.drawEllipse(QPointF(12, 12), 4.2, 4.2);
-		painter.setPen(pen);
-		for (int i = 0; i < 8; ++i) {
-			const double a = qDegreesToRadians(i * 45.0);
-			painter.drawLine(QPointF(12 + 7.2 * qCos(a), 12 + 7.2 * qSin(a)),
-							 QPointF(12 + 9.8 * qCos(a), 12 + 9.8 * qSin(a)));
-		}
+	case Icon::Sun:
+		drawShape(painter, QStringLiteral(":/icons/on.png"), QRectF(1.5, 1.5, 21, 21), color);
 		break;
-	}
-	case Icon::Moon: {
-		// Crescent: a disc with an offset disc cut out
-		QPainterPath disc;
-		disc.addEllipse(QPointF(12, 12), 8, 8);
-		QPainterPath bite;
-		bite.addEllipse(QPointF(16.5, 8.5), 6.8, 6.8);
-		painter.setPen(Qt::NoPen);
-		painter.setBrush(color);
-		painter.drawPath(disc.subtracted(bite));
+	case Icon::Moon:
+		drawShape(painter, QStringLiteral(":/icons/off.png"), QRectF(2.5, 2.5, 19, 19), color);
+		break;
+	case Icon::Undo: {
+		QPainterPath arrow;
+		arrow.moveTo(5, 9);
+		arrow.lineTo(14.5, 9);
+		arrow.arcTo(QRectF(9.5, 9, 10, 10), 90, -180);
+		arrow.lineTo(8.5, 19);
+		painter.drawPath(arrow);
+		painter.drawPolyline(QPolygonF({ QPointF(9, 5), QPointF(5, 9), QPointF(9, 13) }));
 		break;
 	}
 	case Icon::Sparkle: {

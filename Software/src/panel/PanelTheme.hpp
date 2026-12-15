@@ -41,7 +41,7 @@ namespace PanelTheme
 	inline QColor control()       { return QColor(0x26, 0x26, 0x26); }
 	inline QColor controlHover()  { return QColor(0x30, 0x30, 0x30); }
 	inline QColor knob()          { return QColor(0xd4, 0xd4, 0xd4); }
-	inline QColor sun()           { return QColor(0xf5, 0x9e, 0x0b); }
+	inline QColor sun()           { return QColor(0xf8, 0x89, 0x12); }
 	inline QColor running()       { return QColor(0x4a, 0xde, 0x80); }
 
 	// The application-wide stylesheet for panel widgets (from :/panel/panel.qss)
@@ -61,6 +61,7 @@ namespace PanelTheme
 		SoundWave,
 		Plus,
 		Layers,
+		Undo,
 	};
 
 	// Draws icon into rect (stroke width scales with the rect)

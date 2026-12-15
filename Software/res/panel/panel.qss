@@ -105,6 +105,11 @@ QMenu::item:selected {
 	background: #333333;
 }
 
+QMenu::item:disabled {
+	color: #6a6a6a;
+	background: transparent;
+}
+
 QMenu::icon {
 	padding-left: 8px;
 }

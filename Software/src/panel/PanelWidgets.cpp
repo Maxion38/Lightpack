@@ -274,6 +274,46 @@ void PillButton::leaveEvent(QEvent * event)
 	QAbstractButton::leaveEvent(event);
 }
 
+// ----------------------------------------------------------------- RoundButton
+
+RoundButton::RoundButton(PanelTheme::Icon icon, QWidget * parent)
+	: QAbstractButton(parent), m_icon(icon)
+{
+	setCursor(Qt::PointingHandCursor);
+	setFocusPolicy(Qt::NoFocus);
+}
+
+QSize RoundButton::sizeHint() const
+{
+	return QSize(46, 46); // as high as the PillButton
+}
+
+void RoundButton::paintEvent(QPaintEvent *)
+{
+	QPainter p(this);
+	p.setRenderHint(QPainter::Antialiasing);
+	p.setPen(QPen(QColor(0x40, 0x40, 0x40), 1));
+	p.setBrush(m_hovered || isDown() ? controlHover() : control());
+	p.drawEllipse(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5));
+	constexpr int iconSize = 20;
+	paintIcon(p, m_icon, QRectF((width() - iconSize) / 2.0, (height() - iconSize) / 2.0, iconSize, iconSize),
+			  m_hovered ? iconActive() : PanelTheme::icon());
+}
+
+void RoundButton::enterEvent(QEnterEvent * event)
+{
+	m_hovered = true;
+	update();
+	QAbstractButton::enterEvent(event);
+}
+
+void RoundButton::leaveEvent(QEvent * event)
+{
+	m_hovered = false;
+	update();
+	QAbstractButton::leaveEvent(event);
+}
+
 // -------------------------------------------------------------- TextDropButton
 
 TextDropButton::TextDropButton(QWidget * parent)

@@ -316,6 +316,8 @@ static const QString DDupl = QStringLiteral("DDupl");
 
 QMutex Settings::m_mutex;
 QSettings * Settings::m_currentProfile;
+QHash<QString, QHash<QString, QVariant>> Settings::m_profileChanges;
+bool Settings::m_isProfileModified = false;
 QSettings * Settings::m_mainConfig; // LightpackMain.conf contains last profile
 
 Settings * Settings::m_this = new Settings();
@@ -493,6 +495,107 @@ void Settings::resetDefaults()
 	DEBUG_LOW_LEVEL << Q_FUNC_INFO;
 
 	initCurrentProfile(true /* = reset to default values */);
+	announceModified();
+}
+
+namespace
+{
+	// Values read from the file are text, values just set are typed
+	bool isSameValue(const QVariant & a, const QVariant & b)
+	{
+		if (a == b)
+			return true;
+		if (!a.isValid() || !b.isValid() || !a.canConvert<QString>() || !b.canConvert<QString>())
+			return false;
+		const QString textA = a.toString();
+		const QString textB = b.toString();
+		if (textA == textB)
+			return true;
+		bool okA = false, okB = false;
+		const double numberA = textA.toDouble(&okA);
+		const double numberB = textB.toDouble(&okB);
+		return okA && okB && qAbs(numberA - numberB) < 1e-9;
+	}
+}
+
+void Settings::recordChange(const QString & key, const QVariant & newValue)
+{
+	// Turning the lights on or off is not a change of the profile
+	if (key == Profile::Key::IsBacklightEnabled)
+		return;
+	QHash<QString, QVariant> & changes = m_profileChanges[QFileInfo(m_currentProfile->fileName()).completeBaseName()];
+	const auto it = changes.constFind(key);
+	if (it == changes.constEnd()) {
+		const QVariant oldValue = m_currentProfile->value(key);
+		if (!isSameValue(oldValue, newValue))
+			changes.insert(key, oldValue);
+	} else if (isSameValue(it.value(), newValue)) {
+		changes.erase(it); // back to what it was
+	}
+}
+
+bool Settings::hasChanges()
+{
+	if (m_currentProfile == NULL)
+		return false;
+	const auto changes = m_profileChanges.value(QFileInfo(m_currentProfile->fileName()).completeBaseName());
+	if (changes.isEmpty())
+		return false;
+	// The ambiance playlist moves to the next preset by itself
+	if (changes.size() == 1 && changes.contains(Profile::Key::Ambiance::Preset))
+		return !m_currentProfile->value(Profile::Key::Ambiance::IsPlaylistEnabled).toBool();
+	return true;
+}
+
+void Settings::announceModified()
+{
+	QMutexLocker locker(&m_mutex);
+	const bool isModified = hasChanges();
+	if (isModified == m_isProfileModified)
+		return;
+	m_isProfileModified = isModified;
+	locker.unlock();
+	emit m_this->currentProfileModifiedChanged(isModified);
+}
+
+bool Settings::isCurrentProfileModified()
+{
+	QMutexLocker locker(&m_mutex);
+	return hasChanges();
+}
+
+void Settings::undoCurrentProfileChanges()
+{
+	DEBUG_LOW_LEVEL << Q_FUNC_INFO;
+
+	QMutexLocker locker(&m_mutex);
+	if (m_currentProfile == NULL)
+		return;
+	const QString name = QFileInfo(m_currentProfile->fileName()).completeBaseName();
+	const QHash<QString, QVariant> changes = m_profileChanges.take(name);
+	for (auto it = changes.constBegin(); it != changes.constEnd(); ++it) {
+		if (it.value().isValid())
+			m_currentProfile->setValue(it.key(), it.value());
+		else
+			m_currentProfile->remove(it.key());
+	}
+	locker.unlock();
+
+	initCurrentProfile(false); // reloads everything, like switching profiles
+	announceModified();
+}
+
+void Settings::keepCurrentProfileChanges()
+{
+	DEBUG_LOW_LEVEL << Q_FUNC_INFO;
+
+	QMutexLocker locker(&m_mutex);
+	if (m_currentProfile == NULL)
+		return;
+	m_currentProfile->sync();
+	m_profileChanges.remove(QFileInfo(m_currentProfile->fileName()).completeBaseName());
+	locker.unlock();
+	announceModified();
 }
 
 QStringList Settings::findAllProfiles()
@@ -612,8 +715,11 @@ void Settings::loadOrCreateProfile(const QString & profileName)
 	if (!currentProfileFileName.isEmpty())
 	{
 		// Copy current settings to new one
-		if (currentProfileFileName != profileNewPath)
+		if (currentProfileFileName != profileNewPath && !QFile::exists(profileNewPath)) {
+			m_currentProfile->sync(); // the file must hold the latest changes
 			QFile::copy(currentProfileFileName, profileNewPath);
+			m_profileChanges.remove(profileName);
+		}
 
 		delete m_currentProfile;
 	}
@@ -633,6 +739,7 @@ void Settings::loadOrCreateProfile(const QString & profileName)
 
 	m_mainConfig->setValue(Main::Key::ProfileLast, profileName);
 	locker.unlock();
+	announceModified();
 }
 
 void Settings::renameCurrentProfile(const QString & profileName)
@@ -659,7 +766,9 @@ void Settings::renameCurrentProfile(const QString & profileName)
 
 	if (m_currentProfile->fileName() != profileNewPath)
 	{
+		const QString oldName = QFileInfo(m_currentProfile->fileName()).completeBaseName();
 		QFile::rename(m_currentProfile->fileName(), profileNewPath);
+		m_profileChanges.insert(profileName, m_profileChanges.take(oldName));
 
 		delete m_currentProfile;
 
@@ -675,6 +784,7 @@ void Settings::renameCurrentProfile(const QString & profileName)
 	}
 
 	m_currentProfile->sync();
+	locker.unlock(); // the listeners read the settings
 	emit m_this->currentProfileNameChanged(profileName);
 }
 
@@ -703,11 +813,13 @@ void Settings::removeCurrentProfile()
 		return;
 	}
 
+	m_profileChanges.remove(QFileInfo(m_currentProfile->fileName()).completeBaseName());
 	delete m_currentProfile;
 	m_currentProfile = NULL;
 
 	m_mainConfig->setValue(Main::Key::ProfileLast, Main::ProfileNameDefault);
 
+	locker.unlock();
 	emit m_this->currentProfileRemoved();
 }
 
@@ -2413,6 +2525,8 @@ void Settings::setNewOption(const QString & name, const QVariant & value,
 
 	if (isForceSetOption)
 	{
+		if (settings == m_currentProfile)
+			recordChange(name, value);
 		settings->setValue(name, value);
 	} else {
 		if (settings->contains(name) == false)
@@ -2473,7 +2587,10 @@ void Settings::setValue(const QString & key, const QVariant & value)
 		qWarning() << Q_FUNC_INFO << "m_currentProfile == NULL";
 		return;
 	}
+	recordChange(key, value);
 	m_currentProfile->setValue(key, value);
+	locker.unlock();
+	announceModified();
 }
 
 QVariant Settings::value(const QString & key)

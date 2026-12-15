@@ -78,6 +78,8 @@ private:
 	QWidget * createTitleBar();
 	QWidget * createNavBar();
 	void showProfileMenu();
+	void saveAsNewProfile();
+	void updateProfileButton();
 	void showBrightnessPopup();
 	void setBrightness(int value);
 	void updateSunButton();
@@ -85,6 +87,7 @@ private:
 	QRect innerRect() const;
 
 	TextDropButton * m_profileButton = nullptr;
+	IconButton * m_undoButton = nullptr;
 	IconButton * m_sunButton = nullptr;
 	BrightnessPopup * m_brightnessPopup = nullptr;
 	QStackedWidget * m_pages = nullptr;
