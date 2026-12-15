@@ -31,9 +31,6 @@ QLabel#hint {
 	font-size: 9pt;
 }
 
-QLabel:disabled {
-	color: #5c5c5c;
-}
 
 /* ---- sliders ---- */
 
@@ -154,4 +151,10 @@ QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical,
 QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {
 	background: none;
 	height: 0;
+}
+
+/* ---- disabled state (needs the id to win over the base text color) ---- */
+
+#mainPanel QLabel:disabled, #mainPanel QLabel#sliderValue:disabled {
+	color: #5c5c5c;
 }

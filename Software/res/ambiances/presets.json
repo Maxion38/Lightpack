@@ -1,0 +1,30 @@
+{
+  "_aide": "Ajoute/modifie librement. effect : static, gradient, breathe, aurora, ocean, candle, twinkle, orbit, rainbow, lava. speed = vitesse, scale = étalement, brightness = luminosité relative (0-1). Ensuite : prismactl.py reload.",
+  "presets": [
+    {"name": "Aurore boréale", "tags": ["calme", "veille"], "effect": "aurora", "palette": ["#00140F", "#00C48C", "#26FFB0", "#3A7BFF", "#9B3DFF"], "speed": 0.07, "scale": 2.6, "brightness": 0.9},
+    {"name": "Coucher de soleil", "tags": ["chaud"], "effect": "gradient", "palette": ["#FF5E1A", "#FF2E63", "#B5179E", "#5A189A", "#FF9E00"], "speed": 0.012, "scale": 1.0, "brightness": 0.9},
+    {"name": "Océan profond", "tags": ["calme", "veille"], "effect": "ocean", "palette": ["#001A4D", "#0047B3", "#0096C7", "#7FE3FF"], "speed": 0.05, "scale": 2.0, "brightness": 0.85},
+    {"name": "Braise", "tags": ["nuit", "chaud"], "effect": "candle", "palette": ["#5C0A00", "#B82100", "#FF4A00", "#FF7A1A"], "speed": 0.7, "brightness": 0.6},
+    {"name": "Bougie", "tags": ["nuit", "chaud"], "effect": "candle", "palette": ["#8A2B00", "#FF6A00", "#FFA033", "#FFC266"], "speed": 0.8, "brightness": 0.55},
+    {"name": "Ambre focus", "tags": ["nuit", "travail"], "effect": "breathe", "palette": ["#FF8A00", "#FF6B00", "#FFA200"], "speed": 0.01, "period": 14, "depth": 0.12, "scale": 0.2, "brightness": 0.45},
+    {"name": "Nuit rouge", "tags": ["nuit", "travail"], "effect": "breathe", "palette": ["#7A0000", "#A30A00", "#5C0000"], "speed": 0.008, "period": 16, "depth": 0.15, "scale": 0.3, "brightness": 0.35},
+    {"name": "Lavande", "tags": ["calme"], "effect": "breathe", "palette": ["#B57BFF", "#8E5CFF", "#D9A6FF", "#6E7BFF"], "speed": 0.015, "period": 10, "depth": 0.35, "scale": 0.25, "brightness": 0.8},
+    {"name": "Synthwave", "tags": ["néon"], "effect": "gradient", "palette": ["#FF2BD6", "#7B2CFF", "#00E5FF", "#FF7A00"], "speed": 0.015, "scale": 1.0, "brightness": 0.9},
+    {"name": "Cyberpunk", "tags": ["néon"], "effect": "lava", "palette": ["#00F0FF", "#3300FF", "#FF00A8", "#FFE600"], "speed": 0.035, "scale": 2.2, "brightness": 0.85},
+    {"name": "Néon Tokyo", "tags": ["néon"], "effect": "orbit", "palette": ["#14004D", "#FF1F8E", "#00D9FF"], "speed": 0.025, "scale": 0.13, "floor": 0.55, "brightness": 0.9},
+    {"name": "Forêt", "tags": ["calme", "nature"], "effect": "aurora", "palette": ["#021A07", "#0B5D1E", "#3FA34D", "#C9A227"], "speed": 0.04, "scale": 2.2, "floor": 0.3, "brightness": 0.75},
+    {"name": "Nuit étoilée", "tags": ["veille", "nuit"], "effect": "twinkle", "palette": ["#06103A", "#FFFFFF", "#9CC9FF", "#FFE9B0"], "speed": 1.0, "density": 14, "floor": 0.55, "brightness": 0.8},
+    {"name": "Lave", "tags": ["chaud"], "effect": "lava", "palette": ["#3D0000", "#C21800", "#FF5A00", "#FFB300"], "speed": 0.03, "scale": 2.4, "brightness": 0.85},
+    {"name": "Sakura", "tags": ["doux"], "effect": "gradient", "palette": ["#FF8FB8", "#FFC2D9", "#FF6FA0", "#E8A0FF"], "speed": 0.01, "scale": 1.0, "brightness": 0.75},
+    {"name": "Matcha", "tags": ["doux", "travail"], "effect": "static", "palette": ["#7BC96F", "#A8D88A", "#4FA36A"], "speed": 0.004, "scale": 1.0, "brightness": 0.6},
+    {"name": "Glacier", "tags": ["froid", "calme"], "effect": "ocean", "palette": ["#0A2A4A", "#3A8FD9", "#9ED8FF", "#F0FBFF"], "speed": 0.035, "scale": 1.6, "brightness": 0.8},
+    {"name": "Arc-en-ciel doux", "tags": ["veille"], "effect": "rainbow", "palette": ["#FFFFFF"], "speed": 0.008, "saturation": 0.6, "brightness": 0.8},
+    {"name": "Minuit", "tags": ["nuit", "veille"], "effect": "orbit", "palette": ["#000A26", "#2F4BFF", "#8A2BE2"], "speed": 0.018, "scale": 0.16, "floor": 0.5, "brightness": 0.55},
+    {"name": "Pêche", "tags": ["doux", "chaud"], "effect": "breathe", "palette": ["#FF9E7A", "#FFB38A", "#FF7F6B", "#FFC79E"], "speed": 0.012, "period": 11, "depth": 0.25, "scale": 0.4, "brightness": 0.75},
+    {"name": "Abysses", "tags": ["nuit", "calme"], "effect": "aurora", "palette": ["#000814", "#001D3D", "#003566", "#00B4D8"], "speed": 0.035, "scale": 2.0, "floor": 0.2, "brightness": 0.6},
+    {"name": "Nébuleuse", "tags": ["veille"], "effect": "aurora", "palette": ["#12002E", "#5A0FC8", "#D7268F", "#FF8A5B", "#2EC4F1"], "speed": 0.05, "scale": 2.4, "brightness": 0.85},
+    {"name": "Tropiques", "tags": ["vif"], "effect": "gradient", "palette": ["#00F5D4", "#00BBF9", "#FEE440", "#F15BB5"], "speed": 0.014, "scale": 1.0, "brightness": 0.85},
+    {"name": "Feu de camp", "tags": ["nuit", "chaud"], "effect": "candle", "palette": ["#3D0A00", "#A12000", "#FF5500", "#FFAA33", "#FFE08A"], "speed": 1.1, "brightness": 0.7},
+    {"name": "Brume", "tags": ["doux", "travail"], "effect": "breathe", "palette": ["#8FA8C8", "#A9B8D0", "#7D8FB3", "#B8C4E0"], "speed": 0.01, "period": 13, "depth": 0.2, "scale": 0.5, "brightness": 0.55}
+  ]
+}

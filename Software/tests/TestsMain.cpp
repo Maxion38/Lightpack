@@ -3,6 +3,7 @@
 #include "GrabCalculationTest.hpp"
 #include "lightpackmathtest.hpp"
 #include "AppVersionTest.hpp"
+#include "AmbianceEffectsTest.hpp"
 #ifdef Q_OS_WIN
 #include "HooksTest.h"
 #endif
@@ -44,6 +45,7 @@ int main(int argc, char *argv[])
 	tests.append(new LightpackMathTest());
 	tests.append(new LightpackApiTest());
 	tests.append(new AppVersionTest());
+	tests.append(new AmbianceEffectsTest());
 	tests.append(new LightpackCommandLineParserTest());
 	tests.append(new LedDeviceManagerTest());
 	tests.append(new LedDeviceSerialTest());

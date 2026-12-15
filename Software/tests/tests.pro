@@ -70,6 +70,8 @@ HEADERS += \
     LightpackApiTest.hpp \
     lightpackmathtest.hpp \
     AppVersionTest.hpp \
+    AmbianceEffectsTest.hpp \
+    ../src/ambiance/AmbianceEffects.hpp \
     ../src/UpdatesProcessor.hpp \
     ../src/AbstractLedDevice.hpp \
     ../src/AbstractLedDeviceSerial.hpp \
@@ -122,6 +124,8 @@ SOURCES += \
     lightpackmathtest.cpp \
     TestsMain.cpp \
     AppVersionTest.cpp \
+    AmbianceEffectsTest.cpp \
+    ../src/ambiance/AmbianceEffects.cpp \
     ../src/UpdatesProcessor.cpp \
     LightpackCommandLineParserTest.cpp \
     SettingsMigrationTest.cpp \

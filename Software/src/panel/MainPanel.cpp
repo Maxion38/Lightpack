@@ -15,9 +15,11 @@
 #include <QPainterPath>
 #include <QScreen>
 #include <QStackedWidget>
+#include <QTimer>
 #include <QVBoxLayout>
 
 #include "HomePage.hpp"
+#include "ModeBodies.hpp"
 #include "PanelTheme.hpp"
 #include "PanelWidgets.hpp"
 #include "Settings.hpp"
@@ -55,6 +57,18 @@ MainPanel::MainPanel(QWidget * parent)
 	m_pages->addWidget(createPlaceholderPage(tr("Plugins"), tr("Your plugins will be listed here.")));
 	m_home = new HomePage(m_pages);
 	m_pages->addWidget(m_home);
+
+	m_grabBody = new ScreenGrabbingBody(m_home);
+	m_home->setModeBody(Lightpack::AmbilightMode, m_grabBody);
+	connect(m_grabBody, &ScreenGrabbingBody::ledZonesRequested, this, &MainPanel::ledZonesRequested);
+	connect(m_grabBody, &ScreenGrabbingBody::ledZonesWhiteRequested, this, &MainPanel::ledZonesWhiteRequested);
+	m_moodLampBody = new MoodLampBody(m_home);
+	m_home->setModeBody(Lightpack::MoodLampMode, m_moodLampBody);
+#ifdef SOUNDVIZ_SUPPORT
+	m_soundVizBody = new SoundVizBody(m_home);
+	m_home->setModeBody(Lightpack::SoundVisualizeMode, m_soundVizBody);
+	connect(m_soundVizBody, &SoundVizBody::listsRequested, this, &MainPanel::soundVizListsRequested);
+#endif
 	m_pages->addWidget(createPlaceholderPage(tr("Brightness"), tr("Brightness, gamma and when to keep the lights on will be set here.")));
 	layout->addWidget(m_pages, 1);
 
@@ -109,7 +123,10 @@ QWidget * MainPanel::createTitleBar()
 	right->addStretch(1);
 	auto * gear = new IconButton(Icon::Gear, 18, bar);
 	gear->setToolTip(tr("Classic settings"));
-	connect(gear, &IconButton::clicked, this, &MainPanel::classicSettingsRequested);
+	connect(gear, &IconButton::clicked, this, [this]() {
+		hide();
+		emit classicSettingsRequested();
+	});
 	auto * close = new IconButton(Icon::Close, 18, bar);
 	close->setToolTip(tr("Close"));
 	connect(close, &IconButton::clicked, this, &MainPanel::hide);
@@ -183,7 +200,24 @@ void MainPanel::updateFromSettings()
 	m_brightnessPopup->setValue(brightness);
 	m_sunButton->setToolTip(tr("Overall brightness: %1%").arg(brightness));
 	m_home->updateFromSettings();
+	m_grabBody->updateFromSettings();
+	m_moodLampBody->updateFromSettings();
+#ifdef SOUNDVIZ_SUPPORT
+	m_soundVizBody->updateFromSettings();
+#endif
 }
+
+#ifdef SOUNDVIZ_SUPPORT
+void MainPanel::setSoundVizDevices(const QList<SoundManagerDeviceInfo> & devices, int recommended)
+{
+	m_soundVizBody->setDevices(devices, recommended);
+}
+
+void MainPanel::setSoundVizVisualizers(const QList<SoundManagerVisualizerInfo> & visualizers, int recommended)
+{
+	m_soundVizBody->setVisualizers(visualizers, recommended);
+}
+#endif
 
 void MainPanel::setBrightness(int value)
 {
@@ -248,13 +282,29 @@ void MainPanel::showNear(const QRect & trayIconGeometry)
 
 void MainPanel::changeEvent(QEvent * event)
 {
-	if (event->type() == QEvent::ActivationChange && isVisible() && !isActiveWindow()
-			&& QApplication::activePopupWidget() == nullptr) {
-		// Like the Windows flyouts: clicking elsewhere closes the panel
-		hide();
-		m_sinceAutoHide.start();
+	if (event->type() == QEvent::ActivationChange && isVisible() && !isActiveWindow()) {
+		// Decide once the new active window is known
+		QTimer::singleShot(0, this, &MainPanel::hideIfAppInactive);
 	}
 	QWidget::changeEvent(event);
+}
+
+void MainPanel::hideIfAppInactive()
+{
+	// Like the Windows flyouts, clicking in another application closes the
+	// panel. Our own windows (color picker, LED zones, menus) keep it open.
+	if (!isVisible() || QApplication::activeWindow() || QApplication::activePopupWidget()
+			|| QApplication::activeModalWidget())
+		return;
+	hide();
+	m_sinceAutoHide.start();
+}
+
+void MainPanel::hideEvent(QHideEvent * event)
+{
+	// Zones are only meant to be adjusted while the panel is open
+	m_grabBody->hideLedZones();
+	QWidget::hideEvent(event);
 }
 
 void MainPanel::keyPressEvent(QKeyEvent * event)

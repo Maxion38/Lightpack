@@ -1051,6 +1051,8 @@ void SettingsWindow::updateAvailableSoundVizDevices(const QList<SoundManagerDevi
 	}
 	ui->comboBox_SoundVizDevice->setCurrentIndex(findSoundVizDeviceIndex(ui->comboBox_SoundVizDevice, recommended));
 	ui->comboBox_SoundVizDevice->blockSignals(false);
+	if (m_panel)
+		m_panel->setSoundVizDevices(devices, recommended);
 }
 
 void SettingsWindow::updateAvailableSoundVizVisualizers(const QList<SoundManagerVisualizerInfo> & visualizers, int recommended)
@@ -1068,6 +1070,8 @@ void SettingsWindow::updateAvailableSoundVizVisualizers(const QList<SoundManager
 	}
 	ui->comboBox_SoundVizVisualizer->setCurrentIndex(selectIndex);
 	ui->comboBox_SoundVizVisualizer->blockSignals(false);
+	if (m_panel)
+		m_panel->setSoundVizVisualizers(visualizers, recommended);
 }
 #endif
 
@@ -1961,6 +1965,16 @@ void SettingsWindow::createTrayIcon()
 	connect(m_trayIcon, &SysTrayIcon::togglePanel, m_panel, &Panel::MainPanel::toggleNear);
 	connect(m_panel, &Panel::MainPanel::profileSwitchRequested, this, &SettingsWindow::profileTraySwitch);
 	connect(m_panel, &Panel::MainPanel::classicSettingsRequested, this, &SettingsWindow::showSettings);
+	connect(m_panel, &Panel::MainPanel::ledZonesRequested, this, &SettingsWindow::showLedWidgets);
+	connect(m_panel, &Panel::MainPanel::ledZonesWhiteRequested, this, [this](bool white) {
+		emit setColoredLedWidget(!white);
+	});
+#ifdef SOUNDVIZ_SUPPORT
+	connect(m_panel, &Panel::MainPanel::soundVizListsRequested, this, [this]() {
+		emit requestSoundVizDevices();
+		emit requestSoundVizVisualizers();
+	});
+#endif
 }
 
 void SettingsWindow::updateUiFromSettings()
