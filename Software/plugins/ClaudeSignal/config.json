@@ -1,0 +1,24 @@
+{
+  "_aide": "Après modification, le plugin relit ce fichier tout seul. Les numéros de LEDs commencent à 1, comme dans Prismatik. follow_brightness : true = le signal suit la luminosité générale, false = toujours à pleine luminosité.",
+
+  "prismatik_host": "127.0.0.1",
+  "prismatik_port": 3636,
+  "apikey": "",
+
+  "control_port": 3637,
+  "fps": 30,
+
+  "claude": {
+    "leds": "1-14,94-106",
+    "done_color": "#D97757",
+    "attention_color": "#5B8CFF",
+    "done_hold": true,
+    "done_timeout_s": 600,
+    "attention_timeout_s": 900,
+    "off_mode_flash_s": 5,
+    "strength": 1.0,
+    "follow_brightness": true,
+    "clear_on_focus": true,
+    "focus_apps": []
+  }
+}

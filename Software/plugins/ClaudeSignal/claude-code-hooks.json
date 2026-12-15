@@ -1,0 +1,13 @@
+{
+  "hooks": {
+    "Stop": [
+      { "hooks": [ { "type": "command", "command": "python \"C:/Users/TON_NOM/Prismatik/Plugins/ClaudeSignal/signalctl.py\" claude-done" } ] }
+    ],
+    "Notification": [
+      { "matcher": "", "hooks": [ { "type": "command", "command": "python \"C:/Users/TON_NOM/Prismatik/Plugins/ClaudeSignal/signalctl.py\" claude-attention" } ] }
+    ],
+    "UserPromptSubmit": [
+      { "hooks": [ { "type": "command", "command": "python \"C:/Users/TON_NOM/Prismatik/Plugins/ClaudeSignal/signalctl.py\" claude-clear" } ] }
+    ]
+  }
+}
