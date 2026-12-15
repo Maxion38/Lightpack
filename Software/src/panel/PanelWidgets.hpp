@@ -265,15 +265,17 @@ class BrightnessPopup : public QFrame
 {
 	Q_OBJECT
 public:
-	explicit BrightnessPopup(QWidget * parent = nullptr);
+	explicit BrightnessPopup(QWidget * parent);
 	void setValue(int value);
-	void popupAt(const QPoint & globalLeftCenter);
+	void showAt(const QPoint & leftCenter);   // in the parent's coordinates
+	bool isSliderDown() const;
 signals:
 	void valueChanged(int value);
 protected:
 	void paintEvent(QPaintEvent * event) override;
 private:
 	QSlider * m_slider;
+	QLabel * m_value;
 };
 
 }

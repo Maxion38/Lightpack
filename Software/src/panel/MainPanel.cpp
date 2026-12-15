@@ -16,7 +16,6 @@
 #include <QScreen>
 #include <QStackedWidget>
 #include <QTimer>
-#include <QToolTip>
 #include <QVBoxLayout>
 
 #include "HomePage.hpp"
@@ -83,7 +82,18 @@ MainPanel::MainPanel(PanelController * controller, QWidget * parent)
 	layout->addWidget(createNavBar());
 
 	m_brightnessPopup = new BrightnessPopup(this);
+	m_brightnessPopup->installEventFilter(this);
 	connect(m_brightnessPopup, &BrightnessPopup::valueChanged, this, &MainPanel::setBrightness);
+	m_brightnessHideTimer = new QTimer(this);
+	m_brightnessHideTimer->setSingleShot(true);
+	m_brightnessHideTimer->setInterval(350);
+	connect(m_brightnessHideTimer, &QTimer::timeout, this, [this]() {
+		// Keep it while the pointer is on the sun or the slider, or dragging
+		if (m_sunButton->underMouse() || m_brightnessPopup->underMouse() || m_brightnessPopup->isSliderDown())
+			m_brightnessHideTimer->start();
+		else
+			m_brightnessPopup->hide();
+	});
 
 	const Settings * settings = Settings::settingsSingleton();
 	connect(settings, &Settings::currentProfileInited, this, &MainPanel::updateFromSettings);
@@ -111,18 +121,14 @@ QWidget * MainPanel::createTitleBar()
 	left->setSpacing(2);
 	m_sunButton = new IconButton(Icon::Sun, 22, bar);
 	m_sunButton->setIconColor(sun());
-	// One click opens the brightness slider, a double click turns the lights
-	// on or off: wait for the double-click delay before opening the slider.
-	m_sunClickTimer = new QTimer(this);
-	m_sunClickTimer->setSingleShot(true);
-	m_sunClickTimer->setInterval(QApplication::doubleClickInterval());
-	connect(m_sunClickTimer, &QTimer::timeout, this, &MainPanel::showBrightnessPopup);
+	// Hovering the sun shows the brightness slider; a double click turns the
+	// lights on or off; a single click does nothing.
 	connect(m_sunButton, &IconButton::clicked, this, [this]() {
-		if (m_sunClickTimer->isActive()) { // second click in time: a double click
-			m_sunClickTimer->stop();
+		if (m_sinceSunClick.isValid() && m_sinceSunClick.elapsed() <= QApplication::doubleClickInterval()) {
+			m_sinceSunClick.invalidate();
 			m_controller->setBacklightOn(!m_backlightOn);
 		} else {
-			m_sunClickTimer->start();
+			m_sinceSunClick.start();
 		}
 	});
 	m_sunButton->installEventFilter(this);
@@ -250,18 +256,21 @@ void MainPanel::updateSunButton()
 {
 	m_sunButton->setIconKind(m_backlightOn ? Icon::Sun : Icon::Moon);
 	m_sunButton->setIconColor(m_backlightOn ? sun() : QColor(0xa9, 0xb8, 0xd6));
-	m_sunButton->setToolTip(m_backlightOn
-		? tr("Brightness %1%\nDouble-click to turn the lights off").arg(Settings::getDeviceBrightness())
-		: tr("Lights off (brightness %1%)\nDouble-click to turn them on").arg(Settings::getDeviceBrightness()));
-	if (m_sunButton->underMouse() && QToolTip::isVisible())
-		QToolTip::showText(m_sunButton->mapToGlobal(QPoint(0, m_sunButton->height() + 4)), m_sunButton->toolTip(), m_sunButton);
+	m_brightnessPopup->setToolTip(m_backlightOn ? tr("Double-click the sun to turn the lights off")
+												: tr("Lights off. Double-click the moon to turn them on"));
 }
 
 bool MainPanel::eventFilter(QObject * watched, QEvent * event)
 {
-	// Show the level as soon as the pointer is on the sun, not after the usual delay
-	if (watched == m_sunButton && event->type() == QEvent::Enter)
-		QToolTip::showText(m_sunButton->mapToGlobal(QPoint(0, m_sunButton->height() + 4)), m_sunButton->toolTip(), m_sunButton);
+	if (watched == m_sunButton || watched == m_brightnessPopup) {
+		if (event->type() == QEvent::Enter) {
+			m_brightnessHideTimer->stop();
+			if (!m_brightnessPopup->isVisible())
+				showBrightnessPopup();
+		} else if (event->type() == QEvent::Leave) {
+			m_brightnessHideTimer->start();
+		}
+	}
 	return QWidget::eventFilter(watched, event);
 }
 
@@ -274,8 +283,8 @@ void MainPanel::setBrightness(int value)
 void MainPanel::showBrightnessPopup()
 {
 	m_brightnessPopup->setValue(Settings::getDeviceBrightness());
-	const QPoint anchor = m_sunButton->mapToGlobal(QPoint(m_sunButton->width() + 2, m_sunButton->height() / 2));
-	m_brightnessPopup->popupAt(anchor);
+	const QPoint anchor = m_sunButton->mapTo(this, QPoint(m_sunButton->width() + 2, m_sunButton->height() / 2));
+	m_brightnessPopup->showAt(anchor);
 }
 
 void MainPanel::showProfileMenu()
@@ -350,6 +359,7 @@ void MainPanel::hideEvent(QHideEvent * event)
 {
 	// Zones are only meant to be adjusted while the panel is open
 	m_grabBody->hideLedZones();
+	m_brightnessPopup->hide();
 	QWidget::hideEvent(event);
 }
 

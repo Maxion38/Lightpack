@@ -96,7 +96,8 @@ private:
 	SettingsPage * m_settingsPage = nullptr;
 	AppPage * m_appPage = nullptr;
 	QElapsedTimer m_sinceAutoHide;
-	QTimer * m_sunClickTimer = nullptr;
+	QTimer * m_brightnessHideTimer = nullptr;
+	QElapsedTimer m_sinceSunClick;
 	bool m_backlightOn = true;
 };
 

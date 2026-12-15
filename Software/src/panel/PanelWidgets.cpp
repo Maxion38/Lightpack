@@ -818,9 +818,11 @@ QColor pickColor(QWidget * anchor, const QColor & initial, const std::function<v
 // ------------------------------------------------------------- BrightnessPopup
 
 BrightnessPopup::BrightnessPopup(QWidget * parent)
-	: QFrame(parent, Qt::Popup | Qt::FramelessWindowHint | Qt::NoDropShadowWindowHint)
+	: QFrame(parent)
 {
-	setAttribute(Qt::WA_TranslucentBackground);
+	// A child of the panel, not a window: it opens on hover and must not
+	// take the focus or grab the mouse.
+	hide();
 	setObjectName(QStringLiteral("brightnessPopup"));
 	auto * layout = new QHBoxLayout(this);
 	layout->setContentsMargins(12, 6, 14, 6);
@@ -828,24 +830,38 @@ BrightnessPopup::BrightnessPopup(QWidget * parent)
 	m_slider->setRange(0, 100);
 	m_slider->setFixedWidth(130);
 	m_slider->setCursor(Qt::PointingHandCursor);
-	m_slider->setToolTip(tr("Overall brightness"));
+	m_slider->setFocusPolicy(Qt::NoFocus);
 	layout->addWidget(m_slider);
+	m_value = new QLabel(this);
+	m_value->setObjectName(QStringLiteral("sliderValue"));
+	m_value->setFixedWidth(m_value->fontMetrics().horizontalAdvance(QStringLiteral("100%")) + 4);
+	m_value->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+	layout->addWidget(m_value);
 	setFixedHeight(36);
-	connect(m_slider, &QSlider::valueChanged, this, &BrightnessPopup::valueChanged);
+	connect(m_slider, &QSlider::valueChanged, this, [this](int value) {
+		m_value->setText(QStringLiteral("%1%").arg(value));
+		emit valueChanged(value);
+	});
 }
 
 void BrightnessPopup::setValue(int value)
 {
 	const QSignalBlocker blocker(m_slider);
 	m_slider->setValue(value);
+	m_value->setText(QStringLiteral("%1%").arg(value));
 }
 
-void BrightnessPopup::popupAt(const QPoint & globalLeftCenter)
+void BrightnessPopup::showAt(const QPoint & leftCenter)
 {
 	adjustSize();
-	move(globalLeftCenter.x(), globalLeftCenter.y() - height() / 2);
+	move(leftCenter.x(), leftCenter.y() - height() / 2);
 	show();
-	m_slider->setFocus();
+	raise();
+}
+
+bool BrightnessPopup::isSliderDown() const
+{
+	return m_slider->isSliderDown();
 }
 
 void BrightnessPopup::paintEvent(QPaintEvent *)
