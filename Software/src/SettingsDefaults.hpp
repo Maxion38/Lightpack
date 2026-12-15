@@ -75,6 +75,13 @@ namespace Main
 // [General]
 static const QString ProfileNameDefault = QStringLiteral("Lightpack");
 static const QString LanguageDefault = QStringLiteral("<System>");
+namespace Theme
+{
+static const QString Dark = QStringLiteral("Dark");
+static const QString Light = QStringLiteral("Light");
+static const QString System = QStringLiteral("System");
+}
+static const QString ThemeDefault = Theme::Dark;
 static const Debug::DebugLevels DebugLevelDefault = Debug::ZeroLevel;
 static const bool IsKeepLightsOnAfterExit = false;
 static const bool IsKeepLightsOnAfterLock = true;

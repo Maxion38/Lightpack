@@ -5,11 +5,15 @@
 #include "PanelTheme.hpp"
 
 #include <QFile>
+#include <QHash>
 #include <QImage>
 #include <QMenu>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPixmap>
+#include <QRegularExpression>
+#include <QStyle>
+#include <QStyleFactory>
 #include <QtMath>
 
 namespace PanelTheme
@@ -20,7 +24,103 @@ QString styleSheet()
 	QFile file(QStringLiteral(":/panel/panel.qss"));
 	if (!file.open(QIODevice::ReadOnly | QIODevice::Text))
 		return QString();
-	return QString::fromUtf8(file.readAll());
+	return themed(QString::fromUtf8(file.readAll()));
+}
+
+namespace
+{
+	bool s_isLight = false;
+
+	// Dark color -> light color
+	const QHash<QRgb, QRgb> & lightColors()
+	{
+		static const QHash<QRgb, QRgb> table = {
+			// surfaces
+			{ 0xff1a1a1a, 0xffececec }, // navigation bar
+			{ 0xff1f1f1f, 0xfff7f7f7 }, // body
+			{ 0xff262626, 0xffffffff }, // controls, menus, dialogs
+			{ 0xff292929, 0xffececec }, // title bar
+			{ 0xff2b2b2b, 0xffffffff }, // buttons, tooltips
+			{ 0xff303030, 0xfff0f0f0 }, // hovered control
+			{ 0xff333333, 0xffebebeb }, // selected menu item, hovered button
+			{ 0xff3c3c3c, 0xffdfdfdf },
+			// lines
+			{ 0xff343434, 0xffc8c8c8 }, // around the panel
+			{ 0xff383838, 0xffd2d2d2 },
+			{ 0xff3a3a3a, 0xffd6d6d6 },
+			{ 0xff3d3d3d, 0xffc0c0c0 }, // scroll bar
+			{ 0xff404040, 0xffd0d0d0 },
+			{ 0xff444444, 0xffcccccc },
+			{ 0xff4a4a4a, 0xffc4c4c4 }, // slider groove
+			{ 0xff4f4f4f, 0xffdadada },
+			{ 0xff555555, 0xffbdbdbd },
+			{ 0xff5a5a5a, 0xff8c8c8c }, // focused field
+			// texts and icons
+			{ 0xff5c5c5c, 0xffadadad }, // disabled
+			{ 0xff606060, 0xffa0a0a0 },
+			{ 0xff6a6a6a, 0xffa0a0a0 },
+			{ 0xff707070, 0xff9a9a9a },
+			{ 0xff808080, 0xff909090 },
+			{ 0xff8c8c8c, 0xff696969 }, // secondary
+			{ 0xffa8a8a8, 0xff5c5c5c },
+			{ 0xffb0b0b0, 0xff555555 },
+			{ 0xffb8b8b8, 0xff555555 }, // icons
+			{ 0xffbdbdbd, 0xff6a6a6a }, // radio button ring
+			{ 0xffc8c8c8, 0xff4a4a4a }, // filled part of a slider
+			{ 0xffd0d0d0, 0xff333333 },
+			{ 0xffd4d4d4, 0xff3a3a3a }, // knobs, switches
+			{ 0xffe4e4e4, 0xff1f1f1f }, // text
+			{ 0xffececec, 0xff111111 },
+			{ 0xfff0f0f0, 0xff1f1f1f },
+			{ 0xffffffff, 0xff000000 },
+			// colors
+			{ 0xfff0a37a, 0xffb04a14 }, // warning
+			{ 0xff8ab4f8, 0xff1a5fb4 }, // link
+			{ 0xffa9b8d6, 0xff5b6b8f }, // moon
+			{ 0xff4ade80, 0xff1e9e4a }, // running
+		};
+		return table;
+	}
+}
+
+bool isLight()
+{
+	return s_isLight;
+}
+
+void setLight(bool isLight)
+{
+	s_isLight = isLight;
+}
+
+QColor themed(const QColor & darkColor)
+{
+	if (!s_isLight)
+		return darkColor;
+	const auto it = lightColors().constFind(darkColor.rgb());
+	Q_ASSERT_X(it != lightColors().constEnd(), "PanelTheme::themed", "no light equivalent");
+	return it == lightColors().constEnd() ? darkColor : QColor(it.value());
+}
+
+QString themed(const QString & css)
+{
+	if (!s_isLight)
+		return css;
+	static const QRegularExpression color(QStringLiteral("#[0-9a-fA-F]{6}"));
+	QString result;
+	qsizetype last = 0;
+	auto matches = color.globalMatch(css);
+	while (matches.hasNext()) {
+		const auto match = matches.next();
+		result += css.mid(last, match.capturedStart() - last) + themed(QColor(match.captured())).name();
+		last = match.capturedEnd();
+	}
+	return result + css.mid(last);
+}
+
+QColor overlay(int alpha)
+{
+	return s_isLight ? QColor(0, 0, 0, alpha) : QColor(255, 255, 255, alpha);
 }
 
 namespace
@@ -78,9 +178,23 @@ namespace
 		painter.setRenderHint(QPainter::SmoothPixmapTransform);
 		painter.drawImage(rect, image);
 	}
+
+	void paintIcon(QPainter & painter, Icon icon, const QRectF & rect, const QColor & color, bool isFilled);
 }
 
 void paintIcon(QPainter & painter, Icon icon, const QRectF & rect, const QColor & color)
+{
+	paintIcon(painter, icon, rect, color, false);
+}
+
+void paintFilledIcon(QPainter & painter, Icon icon, const QRectF & rect, const QColor & color)
+{
+	paintIcon(painter, icon, rect, color, true);
+}
+
+namespace
+{
+void paintIcon(QPainter & painter, Icon icon, const QRectF & rect, const QColor & color, bool isFilled)
 {
 	painter.save();
 	painter.setRenderHint(QPainter::Antialiasing);
@@ -98,6 +212,13 @@ void paintIcon(QPainter & painter, Icon icon, const QRectF & rect, const QColor 
 	case Icon::Moon:
 		drawShape(painter, QStringLiteral(":/icons/off.png"), QRectF(2.5, 2.5, 19, 19), color);
 		break;
+	case Icon::Save: {
+		// A floppy disk: cut corner, shutter on top, label below
+		painter.drawPolygon(QPolygonF({ QPointF(4, 4), QPointF(16, 4), QPointF(20, 8), QPointF(20, 20), QPointF(4, 20) }));
+		painter.drawPolyline(QPolygonF({ QPointF(8, 4), QPointF(8, 8.5), QPointF(14.5, 8.5), QPointF(14.5, 4) }));
+		painter.drawPolyline(QPolygonF({ QPointF(7.5, 20), QPointF(7.5, 13.5), QPointF(16.5, 13.5), QPointF(16.5, 20) }));
+		break;
+	}
 	case Icon::Undo: {
 		QPainterPath arrow;
 		arrow.moveTo(5, 9);
@@ -139,14 +260,22 @@ void paintIcon(QPainter & painter, Icon icon, const QRectF & rect, const QColor 
 		painter.drawLine(QPointF(17.5, 6.5), QPointF(6.5, 17.5));
 		break;
 	case Icon::Monitor:
+		if (isFilled)
+			painter.setBrush(color);
 		painter.drawRoundedRect(QRectF(3, 4, 18, 12.5), 1.6, 1.6);
 		painter.drawLine(QPointF(12, 16.5), QPointF(12, 20));
 		painter.drawLine(QPointF(8, 20), QPointF(16, 20));
 		break;
 	case Icon::Puzzle:
+		if (isFilled)
+			painter.setBrush(color);
 		painter.drawPath(puzzlePath());
 		break;
 	case Icon::Sliders: {
+		if (isFilled) {
+			pen.setWidthF(2.8);
+			painter.setPen(pen);
+		}
 		const double ys[3] = { 6, 12, 18 };
 		const double xs[3] = { 15, 8, 13 };
 		for (int i = 0; i < 3; ++i) {
@@ -180,6 +309,7 @@ void paintIcon(QPainter & painter, Icon icon, const QRectF & rect, const QColor 
 	}
 	painter.restore();
 }
+}
 
 QIcon makeIcon(Icon icon, int size, const QColor & normal, const QColor & active)
 {
@@ -203,6 +333,10 @@ void roundMenu(QMenu * menu)
 {
 	menu->setWindowFlags(menu->windowFlags() | Qt::FramelessWindowHint | Qt::NoDropShadowWindowHint);
 	menu->setAttribute(Qt::WA_TranslucentBackground);
+	// The Windows style paints grey into the transparent corners
+	static QStyle * const base = QStyleFactory::create(QStringLiteral("Fusion"));
+	if (base)
+		menu->setStyle(base);
 }
 
 void styleMenu(QMenu * menu)

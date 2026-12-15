@@ -37,7 +37,7 @@ HomePage::HomePage(QWidget * parent)
 	m_modeButton = new PillButton(this);
 	m_modeButton->setFixedSize(m_modeButton->sizeHint());
 	m_modeButton->setToolTip(tr("What the LEDs show"));
-	m_profileButton = new RoundButton(PanelTheme::Icon::Plus, this);
+	m_profileButton = new RoundButton(PanelTheme::Icon::Save, this);
 	m_profileButton->setFixedSize(m_profileButton->sizeHint());
 	m_profileButton->setToolTip(tr("Save this setup in a profile"));
 	auto * top = new QHBoxLayout();

@@ -21,7 +21,7 @@ namespace
 {
 	QString link(const char * url, const QString & text)
 	{
-		return QStringLiteral("<a href=\"%1\" style=\"color:#8ab4f8;\">%2</a>").arg(QLatin1String(url), text);
+		return PanelTheme::themed(QStringLiteral("<a href=\"%1\" style=\"color:#8ab4f8;\">%2</a>")).arg(QLatin1String(url), text);
 	}
 
 	QLabel * makeText(const QString & html, QWidget * parent)
@@ -40,13 +40,13 @@ AboutDialog::AboutDialog(const QString & firmware, QWidget * parent)
 	setWindowTitle(tr("About Prismatik"));
 	setWindowFlag(Qt::WindowStaysOnTopHint);
 	setWindowFlag(Qt::WindowContextHelpButtonHint, false);
-	setStyleSheet(PanelTheme::styleSheet() + QStringLiteral( // for the scroll bar
+	setStyleSheet(PanelTheme::styleSheet() + PanelTheme::themed(QStringLiteral( // for the scroll bar
 		"QWidget { background: #1f1f1f; color: #e4e4e4; font-family: 'Segoe UI'; font-size: 10pt; }"
 		"QLabel#aboutTitle { font-size: 15pt; }"
 		"QLabel#aboutSmall { color: #a8a8a8; font-size: 9pt; }"
 		"QTextBrowser { background: #262626; border: 1px solid #383838; border-radius: 8px; padding: 6px 10px; }"
 		"QPushButton { background: #333333; border: 1px solid #444444; border-radius: 6px; padding: 5px 16px; }"
-		"QPushButton:hover { background: #3c3c3c; }"));
+		"QPushButton:hover { background: #3c3c3c; }")));
 
 	auto * layout = new QVBoxLayout(this);
 	layout->setContentsMargins(24, 20, 24, 18);

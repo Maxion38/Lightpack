@@ -226,13 +226,13 @@ void PluginCard::paintEvent(QPaintEvent *)
 	QPainter p(this);
 	p.setRenderHint(QPainter::Antialiasing);
 	const bool enabled = m_toggle->isChecked();
-	p.setPen(QPen(m_dragging ? QColor(0x55, 0x55, 0x55) : QColor(0x33, 0x33, 0x33), 1));
+	p.setPen(QPen(m_dragging ? PanelTheme::grey(0x55) : cardBorder(), 1));
 	p.setBrush(m_dragging ? controlHover() : control());
 	p.drawRoundedRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5), CardRadius, CardRadius);
 
 	// drag handle: two columns of three dots
 	p.setPen(Qt::NoPen);
-	p.setBrush(QColor(0x6a, 0x6a, 0x6a));
+	p.setBrush(PanelTheme::grey(0x6a));
 	for (int col = 0; col < 2; ++col)
 		for (int row = 0; row < 3; ++row)
 			p.drawEllipse(QPointF(14 + col * 6, height() / 2.0 - 6 + row * 6), 1.4, 1.4);
@@ -261,7 +261,7 @@ void PluginCard::paintEvent(QPaintEvent *)
 	y += nameMetrics.height() + 1;
 
 	p.setFont(smallFont);
-	p.setPen(enabled ? QColor(0xb0, 0xb0, 0xb0) : textSecondary());
+	p.setPen(enabled ? PanelTheme::grey(0xb0) : textSecondary());
 	p.drawText(QRect(x, y, textWidth, smallMetrics.height()), Qt::AlignLeft | Qt::AlignVCenter,
 			   smallMetrics.elidedText(pluginSummary(m_plugin), Qt::ElideRight, textWidth));
 	y += smallMetrics.height() + 2;
@@ -274,7 +274,7 @@ void PluginCard::paintEvent(QPaintEvent *)
 	if (!m_plugin->Author().isEmpty())
 		status += QStringLiteral(" · ") + tr("by %1").arg(m_plugin->Author());
 	p.setPen(Qt::NoPen);
-	p.setBrush(running ? PanelTheme::running() : QColor(0x70, 0x70, 0x70));
+	p.setBrush(running ? PanelTheme::running() : PanelTheme::grey(0x70));
 	p.drawEllipse(QPointF(x + 3, y + smallMetrics.height() / 2.0), 3, 3);
 	p.setPen(textSecondary());
 	p.drawText(QRect(x + 12, y, textWidth - 12, smallMetrics.height()), Qt::AlignLeft | Qt::AlignVCenter,
@@ -431,7 +431,7 @@ namespace
 	QLabel * makeWarning(QWidget * parent)
 	{
 		QLabel * label = makeHint(QString(), parent);
-		label->setStyleSheet(QStringLiteral("color: #f0a37a;"));
+		label->setObjectName(QStringLiteral("warning"));
 		label->setVisible(false);
 		return label;
 	}
@@ -519,6 +519,14 @@ AppPage::AppPage(PanelController * controller, QWidget * parent)
 	m_language->setItems(languages);
 	m_language->setFixedWidth(170);
 	addRow(layout, tr("Language"), m_language);
+	m_theme = new DropDown(this);
+	m_theme->setItems({
+		{ tr("Dark"), QString(), SettingsScope::Main::Theme::Dark },
+		{ tr("Light"), QString(), SettingsScope::Main::Theme::Light },
+		{ tr("Same as Windows"), QString(), SettingsScope::Main::Theme::System },
+	});
+	m_theme->setFixedWidth(170);
+	addRow(layout, tr("Theme"), m_theme);
 	m_checkUpdates = new ToggleSwitch(tr("Check for updates at startup"), this);
 	layout->addWidget(m_checkUpdates);
 	m_installUpdates = new ToggleSwitch(tr("Install them automatically"), this);
@@ -618,6 +626,9 @@ AppPage::AppPage(PanelController * controller, QWidget * parent)
 	connect(m_language, &DropDown::activated, this, [this](const QVariant & index) {
 		m_controller->setLanguage(index.toInt());
 	});
+	connect(m_theme, &DropDown::activated, this, [](const QVariant & theme) {
+		Settings::setTheme(theme.toString());
+	});
 	connect(m_checkUpdates, &ToggleSwitch::toggled, this, [this](bool on) {
 		if (!m_updating) Settings::setCheckForUpdatesEnabled(on);
 		m_installUpdates->setEnabled(on);
@@ -651,10 +662,10 @@ bool AppPage::confirm(const QString & question, const QString & action)
 	box.setWindowFlag(Qt::WindowStaysOnTopHint);
 	QPushButton * yes = box.addButton(action, QMessageBox::DestructiveRole);
 	box.addButton(tr("Cancel"), QMessageBox::RejectRole);
-	box.setStyleSheet(QStringLiteral(
+	box.setStyleSheet(PanelTheme::themed(QStringLiteral(
 		"QWidget { background: #262626; color: #e4e4e4; font-family: 'Segoe UI'; font-size: 10pt; }"
 		"QPushButton { background: #333333; border: 1px solid #444444; border-radius: 6px; padding: 5px 16px; }"
-		"QPushButton:hover { background: #3c3c3c; }"));
+		"QPushButton:hover { background: #3c3c3c; }")));
 	box.exec();
 	window()->raise();
 	window()->activateWindow();
@@ -674,6 +685,7 @@ void AppPage::updateFromSettings()
 	m_apiPort->setText(QString::number(Settings::getApiPort()));
 	m_apiKey->setText(Settings::getApiAuthKey());
 	m_language->setCurrentData(m_controller->currentLanguage());
+	m_theme->setCurrentData(Settings::getTheme());
 	m_checkUpdates->setChecked(Settings::isCheckForUpdatesEnabled());
 	m_installUpdates->setChecked(Settings::isInstallUpdatesEnabled());
 	m_installUpdates->setEnabled(m_checkUpdates->isChecked());

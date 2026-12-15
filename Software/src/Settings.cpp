@@ -94,6 +94,7 @@ namespace Key
 static const QString MainConfigVersion = QStringLiteral("MainConfigVersion");
 static const QString ProfileLast = QStringLiteral("ProfileLast");
 static const QString Language = QStringLiteral("Language");
+static const QString Theme = QStringLiteral("Theme");
 static const QString DebugLevel = QStringLiteral("DebugLevel");
 static const QString IsKeepLightsOnAfterExit = QStringLiteral("IsKeepLightsOnAfterExit");
 static const QString IsKeepLightsOnAfterLock = QStringLiteral("IsKeepLightsOnAfterLock");
@@ -374,6 +375,7 @@ bool Settings::Initialize( const QString & applicationDirPath, bool isDebugLevel
 	setNewOptionMain(Main::Key::MainConfigVersion,		Main::Value::MainConfigVersion /* rewrite */);
 	setNewOptionMain(Main::Key::ProfileLast,			Main::ProfileNameDefault);
 	setNewOptionMain(Main::Key::Language,				Main::LanguageDefault);
+	setNewOptionMain(Main::Key::Theme,					Main::ThemeDefault);
 	setNewOptionMain(Main::Key::DebugLevel,				Main::DebugLevelDefault);
 	setNewOptionMain(Main::Key::IsKeepLightsOnAfterExit, Main::IsKeepLightsOnAfterExit);
 	setNewOptionMain(Main::Key::IsKeepLightsOnAfterLock, Main::IsKeepLightsOnAfterLock);
@@ -907,6 +909,21 @@ QString Settings::getLastProfileName()
 QString Settings::getLanguage()
 {
 	return valueMain(Main::Key::Language).toString();
+}
+
+QString Settings::getTheme()
+{
+	const QString theme = valueMain(Main::Key::Theme).toString();
+	if (theme == Main::Theme::Light || theme == Main::Theme::System)
+		return theme;
+	return Main::Theme::Dark;
+}
+
+void Settings::setTheme(const QString & theme)
+{
+	DEBUG_LOW_LEVEL << Q_FUNC_INFO << theme;
+	setValueMain(Main::Key::Theme, theme);
+	emit m_this->themeChanged(theme);
 }
 
 void Settings::setLanguage(const QString & language)

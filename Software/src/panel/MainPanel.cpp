@@ -126,7 +126,7 @@ QWidget * MainPanel::createTitleBar()
 	auto * left = new QHBoxLayout();
 	left->setSpacing(2);
 	m_sunButton = new IconButton(Icon::Sun, 22, bar);
-	m_sunButton->setIconColor(sun());
+	m_sunButton->setIconColor(&sun);
 	// A click turns the lights on or off. Hovering the sun shows the brightness
 	// slider (not the moon: the lights are off).
 	connect(m_sunButton, &IconButton::clicked, this, [this]() { m_controller->setBacklightOn(!m_backlightOn); });
@@ -141,7 +141,7 @@ QWidget * MainPanel::createTitleBar()
 	left->addWidget(m_sunButton);
 	m_undoButton = new IconButton(Icon::Undo, 15, bar);
 	m_undoButton->setFixedSize(20, 26); // narrow, to sit close to the name
-	m_undoButton->setIconColor(textSecondary()); // like the profile's name and chevron
+	m_undoButton->setIconColor(&textSecondary); // like the profile's name and chevron
 	m_undoButton->setVisible(false);
 	connect(m_undoButton, &IconButton::clicked, this, []() { Settings::undoCurrentProfileChanges(); });
 	auto * profile = new QHBoxLayout();
@@ -291,6 +291,14 @@ void MainPanel::setBacklightOn(bool on)
 		showBrightnessPopup();
 }
 
+void MainPanel::applyTheme()
+{
+	setStyleSheet(PanelTheme::styleSheet());
+	update();
+	for (QWidget * child : findChildren<QWidget *>())
+		child->update();
+}
+
 void MainPanel::updateStatus()
 {
 	m_appPage->updateStatus();
@@ -300,7 +308,7 @@ void MainPanel::updateStatus()
 void MainPanel::updateSunButton()
 {
 	m_sunButton->setIconKind(m_backlightOn ? Icon::Sun : Icon::Moon);
-	m_sunButton->setIconColor(m_backlightOn ? sun() : QColor(0xa9, 0xb8, 0xd6));
+	m_sunButton->setIconColor(m_backlightOn ? &sun : &moon);
 	m_brightnessPopup->setToolTip(tr("Click the sun to turn the lights off"));
 	m_sunButton->setToolTip(m_backlightOn ? QString() : tr("Lights off. Click to turn them on"));
 }
@@ -447,7 +455,7 @@ void MainPanel::paintEvent(QPaintEvent *)
 	p.fillRect(QRectF(inner.left(), inner.bottom() - NavBarHeight + 1, inner.width(), NavBarHeight), navBar());
 	p.setClipping(false);
 
-	p.setPen(QPen(QColor(0x34, 0x34, 0x34), 1));
+	p.setPen(QPen(PanelTheme::grey(0x34), 1));
 	p.setBrush(Qt::NoBrush);
 	p.drawRoundedRect(inner.adjusted(0.5, 0.5, -0.5, -0.5), CornerRadius, CornerRadius);
 }

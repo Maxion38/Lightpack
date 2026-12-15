@@ -99,6 +99,8 @@ public:
 	static QString getLastProfileName();
 	static QString getLanguage();
 	static void setLanguage(const QString & language);
+	static QString getTheme(); // Main::Theme, look of the panel and the tray menu
+	static void setTheme(const QString & theme);
 	static int getDebugLevel();
 	static void setDebugLevel(int debugLvl);
 	static bool isApiEnabled();
@@ -318,6 +320,7 @@ signals:
 	void currentProfileInited(const QString &);
 	void currentProfileModifiedChanged(bool isModified);
 	void apiServerSettingsChanged();
+	void themeChanged(const QString &);
 	void apiKeyChanged(const QString &);
 	void expertModeEnabledChanged(bool);
 	void keepLightsOnAfterExitChanged(bool isEnabled);

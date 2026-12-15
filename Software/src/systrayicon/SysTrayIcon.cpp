@@ -37,7 +37,6 @@ SysTrayIcon::SysTrayIcon(QObject *parent) :
 {
 
 	QMenu *trayIconMenu = new QMenu();
-	PanelTheme::styleMenu(trayIconMenu);
 
 	createActions();
 
@@ -52,6 +51,7 @@ SysTrayIcon::SysTrayIcon(QObject *parent) :
 
 	_qsystray = new QSystemTrayIcon();
 	_qsystray->setContextMenu(trayIconMenu);
+	applyTheme();
 }
 
 SysTrayIcon::~SysTrayIcon()
@@ -336,24 +336,33 @@ void SysTrayIcon::createActions()
 {
 	DEBUG_LOW_LEVEL << Q_FUNC_INFO;
 
-	using namespace PanelTheme;
-	auto menuIcon = [](Icon kind, const QColor & color) { return makeIcon(kind, 16, color, color); };
-
-	_switchOnBacklightAction = new QAction(menuIcon(Icon::Sun, sun()), tr("Turn on"), this);
+	_switchOnBacklightAction = new QAction(tr("Turn on"), this);
 	connect(_switchOnBacklightAction, &QAction::triggered, this, &SysTrayIcon::backlightOn);
 
-	_switchOffBacklightAction = new QAction(menuIcon(Icon::Moon, icon()), tr("Turn off"), this);
+	_switchOffBacklightAction = new QAction(tr("Turn off"), this);
 	connect(_switchOffBacklightAction, &QAction::triggered, this, &SysTrayIcon::backlightOff);
 
 	_profilesMenu = new QMenu(tr("Profile"));
-	styleMenu(_profilesMenu);
-	_profilesMenu->setIcon(menuIcon(Icon::Layers, icon()));
 
-	_openAction = new QAction(menuIcon(Icon::Sliders, icon()), tr("Open Prismatik"), this);
+	_openAction = new QAction(tr("Open Prismatik"), this);
 	connect(_openAction, &QAction::triggered, this, [this]() { emit openPanel(_qsystray->geometry()); });
 
-	_quitAction = new QAction(menuIcon(Icon::Close, icon()), tr("Quit"), this);
+	_quitAction = new QAction(tr("Quit"), this);
 	connect(_quitAction, &QAction::triggered, this, &SysTrayIcon::quit);
+}
+
+void SysTrayIcon::applyTheme()
+{
+	using namespace PanelTheme;
+	styleMenu(_qsystray->contextMenu());
+	styleMenu(_profilesMenu);
+
+	auto menuIcon = [](Icon kind, const QColor & color) { return makeIcon(kind, 16, color, color); };
+	_switchOnBacklightAction->setIcon(menuIcon(Icon::Sun, sun()));
+	_switchOffBacklightAction->setIcon(menuIcon(Icon::Moon, icon()));
+	_profilesMenu->setIcon(menuIcon(Icon::Layers, icon()));
+	_openAction->setIcon(menuIcon(Icon::Sliders, icon()));
+	_quitAction->setIcon(menuIcon(Icon::Close, icon()));
 }
 
 void SysTrayIcon::setPossibleActions(bool turnOn, bool turnOff)

@@ -121,7 +121,7 @@ void SectionHeader::paintEvent(QPaintEvent *)
 // ------------------------------------------------------------------ IconButton
 
 IconButton::IconButton(PanelTheme::Icon icon, int iconSize, QWidget * parent)
-	: QAbstractButton(parent), m_icon(icon), m_iconSize(iconSize), m_color(PanelTheme::icon())
+	: QAbstractButton(parent), m_icon(icon), m_iconSize(iconSize), m_color(&PanelTheme::icon)
 {
 	setCursor(Qt::PointingHandCursor);
 	setFocusPolicy(Qt::NoFocus);
@@ -138,14 +138,14 @@ void IconButton::paintEvent(QPaintEvent *)
 	p.setRenderHint(QPainter::Antialiasing);
 	if (m_hovered || isDown()) {
 		p.setPen(Qt::NoPen);
-		p.setBrush(QColor(255, 255, 255, isDown() ? 26 : 14));
+		p.setBrush(PanelTheme::overlay(isDown() ? 26 : 14));
 		p.drawRoundedRect(QRectF(rect()).adjusted(1, 1, -1, -1), 6, 6);
 	}
 	const QRectF iconRect((width() - m_iconSize) / 2.0, (height() - m_iconSize) / 2.0, m_iconSize, m_iconSize);
-	QColor color = m_color;
-	if (m_hovered && m_color == PanelTheme::icon())
+	QColor color = m_color();
+	if (m_hovered && m_color == &PanelTheme::icon)
 		color = iconActive();
-	else if (m_hovered && m_color == textSecondary())
+	else if (m_hovered && m_color == &textSecondary)
 		color = PanelTheme::text();
 	paintIcon(p, m_icon, iconRect, color);
 }
@@ -198,8 +198,11 @@ void NavTabButton::paintEvent(QPaintEvent *)
 	p.setRenderHint(QPainter::Antialiasing);
 	constexpr int iconSize = 26;
 	const QRectF iconRect((width() - iconSize) / 2.0, (height() - iconSize) / 2.0 - 4, iconSize, iconSize);
-	const QColor color = isChecked() ? iconActive() : (m_hovered ? QColor(0xd0, 0xd0, 0xd0) : PanelTheme::icon());
-	paintIcon(p, m_icon, iconRect, color);
+	const QColor color = isChecked() ? iconActive() : (m_hovered ? PanelTheme::grey(0xd0) : PanelTheme::icon());
+	if (isChecked())
+		paintFilledIcon(p, m_icon, iconRect, color);
+	else
+		paintIcon(p, m_icon, iconRect, color);
 
 	if (isChecked()) {
 		const QRectF bar((width() - 44) / 2.0, iconRect.bottom() + 9, 44, 2.5);
@@ -243,7 +246,7 @@ void PillButton::paintEvent(QPaintEvent *)
 	p.setRenderHint(QPainter::Antialiasing);
 	const QRectF r = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);
 	const double radius = r.height() / 2.0;
-	p.setPen(QPen(QColor(0x40, 0x40, 0x40), 1));
+	p.setPen(QPen(PanelTheme::grey(0x40), 1));
 	p.setBrush(m_hovered || isDown() ? controlHover() : control());
 	p.drawRoundedRect(r, radius, radius);
 
@@ -294,7 +297,7 @@ void RoundButton::paintEvent(QPaintEvent *)
 {
 	QPainter p(this);
 	p.setRenderHint(QPainter::Antialiasing);
-	p.setPen(QPen(QColor(0x40, 0x40, 0x40), 1));
+	p.setPen(QPen(PanelTheme::grey(0x40), 1));
 	p.setBrush(m_hovered || isDown() ? controlHover() : control());
 	p.drawEllipse(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5));
 	constexpr int iconSize = 20;
@@ -337,7 +340,7 @@ void TextDropButton::paintEvent(QPaintEvent *)
 	p.setRenderHint(QPainter::Antialiasing);
 	if (m_hovered || isDown()) {
 		p.setPen(Qt::NoPen);
-		p.setBrush(QColor(255, 255, 255, 14));
+		p.setBrush(PanelTheme::overlay(14));
 		p.drawRoundedRect(QRectF(rect()).adjusted(0, 2, 0, -2), 6, 6);
 	}
 	const QColor color = m_hovered ? PanelTheme::text() : textSecondary();
@@ -537,7 +540,7 @@ void DropDown::paintEvent(QPaintEvent *)
 	QPainter p(this);
 	p.setRenderHint(QPainter::Antialiasing);
 	const QRectF r = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);
-	p.setPen(QPen(QColor(0x40, 0x40, 0x40), 1));
+	p.setPen(QPen(PanelTheme::grey(0x40), 1));
 	p.setBrush(m_hovered && isEnabled() ? controlHover() : control());
 	p.drawRoundedRect(r, 9, 9);
 
@@ -630,7 +633,7 @@ void LinkButton::paintEvent(QPaintEvent *)
 	QFont f = font();
 	f.setUnderline(true);
 	p.setFont(f);
-	p.setPen(m_hovered ? PanelTheme::text() : QColor(0xa8, 0xa8, 0xa8));
+	p.setPen(m_hovered ? PanelTheme::text() : PanelTheme::grey(0xa8));
 	p.drawText(rect(), Qt::AlignCenter, text());
 }
 
@@ -668,7 +671,7 @@ void ColorDot::paintEvent(QPaintEvent *)
 		p.setBrush(Qt::NoBrush);
 		p.drawEllipse(c, 14.0, 14.0);
 	}
-	p.setPen(QPen(QColor(255, 255, 255, 40), 1));
+	p.setPen(QPen(PanelTheme::overlay(40), 1));
 	p.setBrush(isEnabled() ? m_color : m_color.darker(250));
 	p.drawEllipse(c, 11.0, 11.0);
 }
@@ -693,6 +696,14 @@ namespace
 {
 	constexpr double SwatchRadius = 11.0;
 	constexpr double SwatchPitch = 32.0;
+
+	QColor disabledSwatch(QColor color)
+	{
+		if (!isLight())
+			return color.darker(250);
+		color.setAlpha(70);
+		return color;
+	}
 }
 
 ColorSwatchRow::ColorSwatchRow(const QList<QColor> & presets, QWidget * parent)
@@ -750,17 +761,17 @@ void ColorSwatchRow::paintEvent(QPaintEvent *)
 		const QPointF c = slotRect(i).center();
 		const bool selected = list[i].rgb() == m_current.rgb() && isEnabled();
 		if (selected || i == m_hovered) {
-			p.setPen(QPen(selected ? knob() : QColor(0x80, 0x80, 0x80), 1.6));
+			p.setPen(QPen(selected ? knob() : PanelTheme::grey(0x80), 1.6));
 			p.setBrush(Qt::NoBrush);
 			p.drawEllipse(c, SwatchRadius + 3.2, SwatchRadius + 3.2);
 		}
-		p.setPen(QPen(QColor(255, 255, 255, 36), 1));
-		p.setBrush(isEnabled() ? list[i] : list[i].darker(250));
+		p.setPen(QPen(PanelTheme::overlay(36), 1));
+		p.setBrush(isEnabled() ? list[i] : disabledSwatch(list[i]));
 		p.drawEllipse(c, SwatchRadius - 0.5, SwatchRadius - 0.5);
 	}
 	// "+" opens the full color picker
 	const QRectF plus = slotRect(list.size());
-	p.setPen(QPen(m_hovered == list.size() ? knob() : QColor(0x60, 0x60, 0x60), 1.3, Qt::DashLine));
+	p.setPen(QPen(m_hovered == list.size() ? knob() : PanelTheme::grey(0x60), 1.3, Qt::DashLine));
 	p.setBrush(Qt::NoBrush);
 	p.drawEllipse(plus.center(), SwatchRadius - 0.5, SwatchRadius - 0.5);
 	paintIcon(p, Icon::Plus, QRectF(plus.center().x() - 8, plus.center().y() - 8, 16, 16),
@@ -832,11 +843,11 @@ QColor pickColor(QWidget * anchor, const QColor & initial, const std::function<v
 	dialog.setWindowTitle(QObject::tr("Pick a color"));
 	dialog.setWindowFlag(Qt::WindowStaysOnTopHint);
 	dialog.setOption(QColorDialog::DontUseNativeDialog);
-	dialog.setStyleSheet(QStringLiteral(
+	dialog.setStyleSheet(PanelTheme::themed(QStringLiteral(
 		"QWidget { background: #262626; color: #e4e4e4; font-family: 'Segoe UI'; font-size: 9pt; }"
 		"QLineEdit, QSpinBox { background: #1f1f1f; border: 1px solid #3a3a3a; border-radius: 4px; padding: 2px 4px; }"
 		"QPushButton { background: #333333; border: 1px solid #444444; border-radius: 6px; padding: 5px 14px; }"
-		"QPushButton:hover { background: #3c3c3c; }"));
+		"QPushButton:hover { background: #3c3c3c; }")));
 	if (preview)
 		QObject::connect(&dialog, &QColorDialog::currentColorChanged, preview);
 
@@ -912,7 +923,7 @@ void BrightnessPopup::paintEvent(QPaintEvent *)
 	QPainter p(this);
 	p.setRenderHint(QPainter::Antialiasing);
 	p.setPen(QPen(border(), 1));
-	p.setBrush(navBar());
+	p.setBrush(isLight() ? control() : navBar());
 	p.drawRoundedRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5), 8, 8);
 }
 

@@ -299,6 +299,7 @@ private:
 	Panel::MainPanel *m_panel = nullptr;
 	void refreshClassicPluginList();
 	void openFolder(const QString & path);
+	void applyTheme(); // panel and tray menu
 
 public:
 	// Panel::PanelController

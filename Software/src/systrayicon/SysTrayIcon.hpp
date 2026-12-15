@@ -73,6 +73,7 @@ public:
 	void showMessage(const Message msg);
 	void setStatus(const Status status, const QString *arg = NULL);
 	void updateProfiles();
+	void applyTheme();
 	QString toolTip() const;
 	void hide();
 	void show();

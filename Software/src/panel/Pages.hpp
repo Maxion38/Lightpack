@@ -117,6 +117,7 @@ private:
 	QLabel * m_apiError;
 	QLineEdit * m_apiKey;
 	DropDown * m_language;
+	DropDown * m_theme;
 	ToggleSwitch * m_checkUpdates;
 	ToggleSwitch * m_installUpdates;
 	DropDown * m_logging;

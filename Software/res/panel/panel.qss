@@ -32,6 +32,14 @@ QLabel#hint {
 }
 
 
+QLabel#warning {
+	font-size: 9pt;
+}
+
+#mainPanel QLabel#warning {
+	color: #f0a37a;
+}
+
 /* ---- sliders ---- */
 
 QSlider::groove:horizontal {

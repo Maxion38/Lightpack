@@ -75,7 +75,7 @@ void AmbianceCard::paintEvent(QPaintEvent *)
 	QPainter p(this);
 	p.setRenderHint(QPainter::Antialiasing);
 	const QRectF card = QRectF(rect()).adjusted(1, 1, -1, -1);
-	p.setPen(isChecked() ? QPen(knob(), 1.6) : QPen(m_hovered ? QColor(0x4a, 0x4a, 0x4a) : QColor(0x33, 0x33, 0x33), 1));
+	p.setPen(isChecked() ? QPen(knob(), 1.6) : QPen(m_hovered ? PanelTheme::grey(0x4a) : cardBorder(), 1));
 	p.setBrush(m_hovered ? controlHover() : control());
 	p.drawRoundedRect(card, CardRadius, CardRadius);
 
@@ -87,7 +87,7 @@ void AmbianceCard::paintEvent(QPaintEvent *)
 	p.setClipPath(clip);
 	p.setPen(Qt::NoPen);
 	if (m_preview.isEmpty()) {
-		p.fillRect(strip, QColor(0x1a, 0x1a, 0x1a));
+		p.fillRect(strip, PanelTheme::grey(0x1a));
 	} else {
 		const double cell = strip.width() / m_preview.size();
 		for (int i = 0; i < m_preview.size(); ++i)
@@ -131,7 +131,7 @@ AmbianceBody::AmbianceBody(QWidget * parent)
 
 	addSection(layout, tr("Ambiances"));
 	m_fileError = makeHint(QString(), this);
-	m_fileError->setStyleSheet(QStringLiteral("color: #f0a37a;"));
+	m_fileError->setObjectName(QStringLiteral("warning"));
 	m_fileError->setVisible(false);
 	layout->addWidget(m_fileError);
 	m_grid = new QGridLayout();

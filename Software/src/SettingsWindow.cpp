@@ -41,6 +41,8 @@
 #include "Plugin.hpp"
 #include "systrayicon/SysTrayIcon.hpp"
 #include "panel/MainPanel.hpp"
+#include "panel/PanelTheme.hpp"
+#include <QStyleHints>
 #include "version.h"
 #include <QStringBuilder>
 #include <QScrollBar>
@@ -1983,6 +1985,11 @@ void SettingsWindow::loadTranslation(const QString & language)
 void SettingsWindow::createTrayIcon()
 {
 	DEBUG_LOW_LEVEL << Q_FUNC_INFO;
+	applyTheme(); // before anything is drawn with it
+	connect(Settings::settingsSingleton(), &Settings::themeChanged, this, &SettingsWindow::applyTheme);
+#if (QT_VERSION >= QT_VERSION_CHECK(6, 5, 0))
+	connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, this, &SettingsWindow::applyTheme);
+#endif
 	m_trayIcon = new SysTrayIcon();
 	connect(m_trayIcon, &SysTrayIcon::quit, this, &SettingsWindow::quit);
 	connect(m_trayIcon, &SysTrayIcon::toggleSettings, this, &SettingsWindow::toggleSettings);
@@ -2016,6 +2023,21 @@ void SettingsWindow::createTrayIcon()
 		emit requestSoundVizVisualizers();
 	});
 #endif
+}
+
+void SettingsWindow::applyTheme()
+{
+	const QString theme = Settings::getTheme();
+	bool isLight = theme == Main::Theme::Light;
+#if (QT_VERSION >= QT_VERSION_CHECK(6, 5, 0))
+	if (theme == Main::Theme::System)
+		isLight = QGuiApplication::styleHints()->colorScheme() == Qt::ColorScheme::Light;
+#endif
+	PanelTheme::setLight(isLight);
+	if (m_trayIcon)
+		m_trayIcon->applyTheme();
+	if (m_panel)
+		m_panel->applyTheme();
 }
 
 void SettingsWindow::updateUiFromSettings()

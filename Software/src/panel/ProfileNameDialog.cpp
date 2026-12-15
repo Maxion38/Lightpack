@@ -10,6 +10,7 @@
 #include <QPushButton>
 #include <QVBoxLayout>
 
+#include "PanelTheme.hpp"
 #include "Settings.hpp"
 
 using namespace SettingsScope;
@@ -23,13 +24,13 @@ ProfileNameDialog::ProfileNameDialog(QWidget * parent)
 	setWindowTitle(tr("New profile"));
 	setWindowFlag(Qt::WindowStaysOnTopHint);
 	setWindowFlag(Qt::WindowContextHelpButtonHint, false);
-	setStyleSheet(QStringLiteral(
+	setStyleSheet(PanelTheme::themed(QStringLiteral(
 		"QWidget { background: #262626; color: #e4e4e4; font-family: 'Segoe UI'; font-size: 10pt; }"
 		"QLineEdit { background: #1f1f1f; border: 1px solid #444444; border-radius: 6px; padding: 5px 8px; }"
 		"QLabel#problem { color: #f0a37a; font-size: 9pt; }"
 		"QPushButton { background: #333333; border: 1px solid #444444; border-radius: 6px; padding: 5px 16px; }"
 		"QPushButton:hover { background: #3c3c3c; }"
-		"QPushButton:disabled { color: #5c5c5c; border-color: #333333; }"));
+		"QPushButton:disabled { color: #5c5c5c; border-color: #333333; }")));
 
 	auto * layout = new QVBoxLayout(this);
 	layout->setContentsMargins(20, 18, 20, 16);
