@@ -123,6 +123,8 @@ private Q_SLOTS:
 	void testDisabledLedsSkippedInDithering();
 	void testLedEnabledSettingsAndManagerUpdate();
 	void testSerialDevicesOpenDtrBehavior();
+	void testOverlayParseAndBlend();
+	void testOverlayOnTopAndWhileOff();
 
 private:
 	SupportedDevices::DeviceType m_prevConnectedDevice{ SupportedDevices::DefaultDeviceType };

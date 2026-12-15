@@ -179,6 +179,11 @@ const char * const ApiServer::CmdSetStatus_On = "on";
 const char * const ApiServer::CmdSetStatus_Off = "off";
 
 const char * const ApiServer::CmdSetBacklight = "setmode:";
+const char * const ApiServer::CmdSetOverlay = "setoverlay:";
+const char * const ApiServer::CmdSetOverlayBrightness = "setoverlaybrightness:";
+const char * const ApiServer::CmdSetOverlayBrightness_Follow = "follow";
+const char * const ApiServer::CmdSetOverlayBrightness_Fixed = "fixed";
+const char * const ApiServer::CmdClearOverlay = "clearoverlay";
 const char * const ApiServer::CmdSetBacklight_Ambilight = "ambilight";
 const char * const ApiServer::CmdSetBacklight_Moodlamp = "moodlamp";
 const char * const ApiServer::CmdSetBacklight_Ambiance = "ambiance";
@@ -323,6 +328,7 @@ void ApiServer::incomingConnection(qintptr socketDescriptor)
 	cs.sessionKey = QStringLiteral("API%1%2").arg(
 		lightpack ? lightpack->GetSessionKey(QStringLiteral("API")) : QStringLiteral("Lock"),
 		QString::number(++m_nextClientId));
+	cs.overlayOwner = m_nextClientId;
 
 	m_clients.insert(client, cs);
 
@@ -342,6 +348,8 @@ void ApiServer::abortClient(QTcpSocket *client)
 	QString sessionKey = m_clients[client].sessionKey;
 	if (lightpack && lightpack->CheckLock(sessionKey) == 1)
 		lightpack->UnLock(sessionKey);
+	if (!m_clients[client].overlayPixels.isEmpty())
+		emit overlayCleared(m_clients[client].overlayOwner);
 
 	m_clients.remove(client);
 
@@ -398,6 +406,9 @@ void ApiServer::clientDisconnected()
 	QString sessionKey = m_clients[client].sessionKey;
 	if (lightpack && lightpack->CheckLock(sessionKey)==1)
 		lightpack->UnLock(sessionKey);
+	// A client that goes away takes its overlay with it
+	if (!m_clients[client].overlayPixels.isEmpty())
+		emit overlayCleared(m_clients[client].overlayOwner);
 
 	m_clients.remove(client);
 
@@ -1347,6 +1358,51 @@ void ApiServer::clientProcessCommands()
 				result = CmdSetResult_Busy;
 			}
 		}
+		else if (cmdBuffer.startsWith(CmdSetOverlay))
+		{
+			// No lock needed: the overlay goes on top of whatever is shown
+			API_DEBUG_OUT << CmdSetOverlay;
+			cmdBuffer.remove(0, cmdBuffer.indexOf(':') + 1);
+			QList<LedOverlay::Pixel> pixels;
+			if (LedOverlay::parse(cmdBuffer, MaximumNumberOfLeds::AbsoluteMaximum, pixels))
+			{
+				ClientInfo & info = m_clients[client];
+				const bool hadOverlay = !info.overlayPixels.isEmpty();
+				info.overlayPixels = pixels;
+				if (!pixels.isEmpty())
+					emit overlaySet(info.overlayOwner, pixels, info.overlayFollowBrightness);
+				else if (hadOverlay)
+					emit overlayCleared(info.overlayOwner);
+				result = CmdSetResult_Ok;
+			} else {
+				API_DEBUG_OUT << CmdSetOverlay << "Error (parse fail)";
+				result = CmdSetResult_Error;
+			}
+		}
+		else if (cmdBuffer.startsWith(CmdSetOverlayBrightness))
+		{
+			API_DEBUG_OUT << CmdSetOverlayBrightness;
+			cmdBuffer.remove(0, cmdBuffer.indexOf(':') + 1);
+			ClientInfo & info = m_clients[client];
+			if (cmdBuffer == CmdSetOverlayBrightness_Follow || cmdBuffer == CmdSetOverlayBrightness_Fixed)
+			{
+				info.overlayFollowBrightness = (cmdBuffer == CmdSetOverlayBrightness_Follow);
+				if (!info.overlayPixels.isEmpty())
+					emit overlaySet(info.overlayOwner, info.overlayPixels, info.overlayFollowBrightness);
+				result = CmdSetResult_Ok;
+			} else {
+				result = CmdSetResult_Error;
+			}
+		}
+		else if (cmdBuffer == CmdClearOverlay)
+		{
+			API_DEBUG_OUT << CmdClearOverlay;
+			ClientInfo & info = m_clients[client];
+			if (!info.overlayPixels.isEmpty())
+				emit overlayCleared(info.overlayOwner);
+			info.overlayPixels.clear();
+			result = CmdSetResult_Ok;
+		}
 		else if (cmdBuffer.startsWith(CmdSetBacklight))
 		{
 			API_DEBUG_OUT << CmdSetBacklight;
@@ -1752,6 +1808,24 @@ void ApiServer::initHelpMessage()
 				+ formatHelp(CmdSetBacklight + QString(CmdSetBacklight_Ambiance))
 				,
 				helpCmdSetResults);
+
+	m_helpMessage += formatHelp(
+				CmdSetOverlay,
+				QStringLiteral("Set a few LEDs on top of any mode, also while the lights are off. No lock needed. "
+							   "LED numbers start at 1; the 4th value is an optional opacity (0-255). "
+							   "Replaces this connection's previous overlay; cleared when the connection closes."),
+				formatHelp(CmdSetOverlay + QStringLiteral("1-255,120,0;2-255,120,0,128;")),
+				formatHelp(CmdSetResult_Ok) + formatHelp(CmdSetResult_Error));
+	m_helpMessage += formatHelp(
+				CmdSetOverlayBrightness,
+				QStringLiteral("Whether this connection's overlay follows the overall brightness (default) or ignores it"),
+				formatHelp(CmdSetOverlayBrightness + QString(CmdSetOverlayBrightness_Follow)) +
+				formatHelp(CmdSetOverlayBrightness + QString(CmdSetOverlayBrightness_Fixed)),
+				formatHelp(CmdSetResult_Ok) + formatHelp(CmdSetResult_Error));
+	m_helpMessage += formatHelp(
+				CmdClearOverlay,
+				QStringLiteral("Remove this connection's overlay"),
+				formatHelp(CmdSetResult_Ok));
 
 #ifdef SOUNDVIZ_SUPPORT
 	m_helpMessage += formatHelp(

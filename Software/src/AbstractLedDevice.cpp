@@ -157,6 +157,7 @@ void AbstractLedDevice::applyColorModifications(const QList<QRgb> &inColors, QLi
 	const int count = qMin(inColors.count(), outColors.count());
 	const bool isApplyWBAdjustments = m_wbAdjustments.count() == inColors.count();
 	const bool hasLedEnabled = m_ledEnabled.count() == inColors.count();
+	const bool hasOverlay = m_overlayMask.count() == inColors.count();
 
 	for (int i = 0; i < count; i++) {
 		if (hasLedEnabled && !m_ledEnabled[i]) {
@@ -208,8 +209,11 @@ void AbstractLedDevice::applyColorModifications(const QList<QRgb> &inColors, QLi
 		if (hasLedEnabled && !m_ledEnabled[i])
 			continue;
 
+		// Overlay LEDs (API) are not part of the scene: no dark-scene threshold,
+		// and with fixed brightness no overall brightness either
+		const quint8 overlay = hasOverlay ? m_overlayMask[i] : 0;
 		StructLab lab = PrismatikMath::toLab(outColors[i]);
-		const int dl = m_luminosityThreshold - lab.l;
+		const int dl = overlay ? 0 : m_luminosityThreshold - lab.l;
 		if (dl > 0) {
 			if (m_isMinimumLuminosityEnabled) { // apply minimum luminosity or dead-zone
 				// Cross-fade a and b channels to avarage value within kFadingRange, fadingFactor = (dL - fadingRange)^2 / (fadingRange^2)
@@ -229,7 +233,8 @@ void AbstractLedDevice::applyColorModifications(const QList<QRgb> &inColors, QLi
 			}
 		}
 
-		PrismatikMath::brightnessCorrection(m_brightness, outColors[i]);
+		if (overlay != 2 /* LedOverlay::OverlaidFixedBrightness */)
+			PrismatikMath::brightnessCorrection(m_brightness, outColors[i]);
 
 		if (isApplyWBAdjustments) {
 			outColors[i].r *= m_wbAdjustments[i].red;

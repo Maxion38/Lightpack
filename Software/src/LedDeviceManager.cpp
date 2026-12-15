@@ -148,7 +148,7 @@ void LedDeviceManager::switchOnLeds()
 		recreateLedDevice();
 		return;
 	}
-	if (m_isColorsSaved)
+	if (m_isColorsSaved || isOverlayActive())
 		enqueueOrSendCommand(LedDeviceCommands::SetColors);
 }
 
@@ -169,8 +169,52 @@ void LedDeviceManager::enqueueSwitchOffLeds()
 {
 	m_backlightStatus = Backlight::StatusOff;
 	m_cmdQueue.removeAll(LedDeviceCommands::SetColors);
+	if (isOverlayActive()) {
+		// The overlay stays visible: black everywhere else
+		m_cmdQueue.removeAll(LedDeviceCommands::OffLeds);
+		enqueueOrSendCommand(LedDeviceCommands::SetColors);
+		return;
+	}
 	if (m_inFlightCmd != LedDeviceCommands::OffLeds || !m_cmdQueue.isEmpty())
 		enqueueOrSendCommand(LedDeviceCommands::OffLeds);
+}
+
+void LedDeviceManager::setOverlay(quint64 owner, const QList<LedOverlay::Pixel> & pixels, bool followBrightness)
+{
+	DEBUG_HIGH_LEVEL << Q_FUNC_INFO << owner << pixels.size() << followBrightness;
+	if (pixels.isEmpty()) {
+		clearOverlay(owner);
+		return;
+	}
+	LedOverlay::Layer & layer = m_overlays[owner];
+	layer.pixels = pixels;
+	layer.followBrightness = followBrightness;
+	layer.sequence = ++m_overlaySequence;
+	onOverlayChanged();
+}
+
+void LedDeviceManager::clearOverlay(quint64 owner)
+{
+	DEBUG_LOW_LEVEL << Q_FUNC_INFO << owner;
+	if (m_overlays.remove(owner) == 0)
+		return;
+	onOverlayChanged();
+}
+
+void LedDeviceManager::onOverlayChanged()
+{
+	if (m_backlightStatus == Backlight::StatusOff) {
+		// Off: show the overlay alone, or switch off again once it is gone
+		if (isOverlayActive()) {
+			m_cmdQueue.removeAll(LedDeviceCommands::OffLeds);
+			enqueueOrSendCommand(LedDeviceCommands::SetColors);
+		} else {
+			m_cmdQueue.removeAll(LedDeviceCommands::SetColors);
+			enqueueOrSendCommand(LedDeviceCommands::OffLeds);
+		}
+	} else if (m_isColorsSaved || isOverlayActive()) {
+		enqueueOrSendCommand(LedDeviceCommands::SetColors);
+	}
 }
 
 void LedDeviceManager::switchOffLeds()
@@ -186,6 +230,8 @@ void LedDeviceManager::switchOffLedsSync(int timeoutMs)
 					<< "linkState:" << static_cast<int>(m_linkState)
 					<< "isLastCommandCompleted:" << m_isLastCommandCompleted;
 
+	// Prismatik is closing: no overlay survives it
+	m_overlays.clear();
 	enqueueSwitchOffLeds();
 
 	if (m_linkState == LinkState::Ready
@@ -435,9 +481,9 @@ void LedDeviceManager::onCommandSucceeded()
 void LedDeviceManager::replayDeviceState()
 {
 	enqueueOrSendCommand(LedDeviceCommands::UpdateDeviceSettings);
-	if (m_backlightStatus == Backlight::StatusOff) {
+	if (m_backlightStatus == Backlight::StatusOff && !isOverlayActive()) {
 		enqueueOrSendCommand(LedDeviceCommands::OffLeds);
-	} else if (m_isColorsSaved) {
+	} else if (m_isColorsSaved || isOverlayActive()) {
 		enqueueOrSendCommand(LedDeviceCommands::SetColors);
 	}
 	if (m_firmwareVersionRequested) {
@@ -600,6 +646,7 @@ void LedDeviceManager::connectSignalSlotsLedDevice()
 
 	connect(this, &LedDeviceManager::ledDeviceOpen,								m_ledDevice, &AbstractLedDevice::open,										Qt::QueuedConnection);
 	connect(this, &LedDeviceManager::ledDeviceClose,							m_ledDevice, &AbstractLedDevice::close,										Qt::QueuedConnection);
+	connect(this, &LedDeviceManager::ledDeviceSetOverlayMask,			m_ledDevice, &AbstractLedDevice::setOverlayMask,					Qt::QueuedConnection);
 	connect(this, &LedDeviceManager::ledDeviceSetColors,				m_ledDevice, &AbstractLedDevice::setColors,						Qt::QueuedConnection);
 	connect(this, &LedDeviceManager::ledDeviceOffLeds,							m_ledDevice, &AbstractLedDevice::switchOffLeds,								Qt::QueuedConnection);
 	connect(this, &LedDeviceManager::ledDeviceSetUsbPowerLedDisabled,		m_ledDevice, &AbstractLedDevice::setUsbPowerLedDisabled,				Qt::QueuedConnection);
@@ -683,7 +730,7 @@ void LedDeviceManager::sendCommand(LedDeviceCommands::Cmd cmd)
 {
 	DEBUG_HIGH_LEVEL << Q_FUNC_INFO << "processing cmd = " << cmd;
 
-	if (cmd == LedDeviceCommands::SetColors && !m_isColorsSaved)
+	if (cmd == LedDeviceCommands::SetColors && !m_isColorsSaved && !isOverlayActive())
 		return;
 
 	m_inFlightCmd = cmd;
@@ -698,8 +745,23 @@ void LedDeviceManager::sendCommand(LedDeviceCommands::Cmd cmd)
 		break;
 
 	case LedDeviceCommands::SetColors:
-		emit ledDeviceSetColors(m_savedColors);
+	{
+		// The mode's colors (black while off or before the first frame),
+		// with the overlay on top
+		const bool showBase = m_backlightStatus != Backlight::StatusOff && m_isColorsSaved;
+		int count = m_savedColors.size();
+		if (count == 0)
+			count = Settings::getNumberOfLeds(Settings::getConnectedDevice());
+		const QList<QRgb> base = showBase ? m_savedColors : QList<QRgb>(count, qRgb(0, 0, 0));
+		QList<quint8> mask;
+		const QList<QRgb> colors = isOverlayActive()
+			? LedOverlay::compose(base, m_overlays.values(), mask)
+			: base;
+		emit ledDeviceSetOverlayMask(mask);
+		emit ledDeviceSetColors(colors);
+		emit baseColorsSent(base);
 		break;
+	}
 
 	case LedDeviceCommands::SetUsbPowerLedDisabled:
 		emit ledDeviceSetUsbPowerLedDisabled(m_savedUsbPowerLedDisabled);

@@ -281,6 +281,7 @@ SOURCES += \
     MoodLamp.cpp \
     LiquidColorGenerator.cpp \
     LedDeviceManager.cpp \
+    LedOverlay.cpp \
     SelectWidget.cpp \
     GrabManager.cpp \
     AbstractLedDevice.cpp \
@@ -348,6 +349,7 @@ HEADERS += \
     MoodLamp.hpp \
     LiquidColorGenerator.hpp \
     LedDeviceManager.hpp \
+    LedOverlay.hpp \
     SelectWidget.hpp \
     ../common/D3D10GrabberDefs.hpp \
     AbstractLedDevice.hpp \

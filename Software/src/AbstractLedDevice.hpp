@@ -67,6 +67,9 @@ public slots:
 	virtual void open() = 0;
 	virtual void close() = 0;
 	virtual void setColors(const QList<QRgb> & colors) = 0;
+	// Which LEDs of the next frames come from the API overlay (LedOverlay::MaskValue);
+	// LedDeviceManager sends it just before each frame
+	void setOverlayMask(const QList<quint8> & mask) { m_overlayMask = mask; }
 	virtual void switchOffLeds() = 0;
 
 	/*!
@@ -141,6 +144,7 @@ protected:
 
 	QList<WBAdjustment> m_wbAdjustments;
 	QList<bool> m_ledEnabled;
+	QList<quint8> m_overlayMask;
 
 	QList<QRgb> m_colorsSaved;
 	QList<StructRgb> m_colorsBuffer;

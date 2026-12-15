@@ -31,6 +31,7 @@
 
 #include "enums.hpp"
 #include "AbstractLedDevice.hpp"
+#include "LedOverlay.hpp"
 
 class QTimer;
 namespace SystemSession {
@@ -64,6 +65,9 @@ signals:
 	void ledDeviceOpen();
 	void ledDeviceClose();
 	void ledDeviceSetColors(const QList<QRgb> & colors);
+	void ledDeviceSetOverlayMask(const QList<quint8> & mask);
+	// The colors of the current mode sent with each frame, without the overlay (for getcolors)
+	void baseColorsSent(const QList<QRgb> & colors);
 	void ledDeviceOffLeds();
 	void ledDeviceSetUsbPowerLedDisabled(bool isDisabled);
 	void ledDeviceSetRefreshDelay(int value);
@@ -110,6 +114,10 @@ public slots:
 	void updateDeviceSettings();
 	void onSessionChange(SystemSession::Status status);
 
+	// API overlay: one layer per owner (API connection)
+	void setOverlay(quint64 owner, const QList<LedOverlay::Pixel> & pixels, bool followBrightness);
+	void clearOverlay(quint64 owner);
+
 private slots:
 	void ledDeviceCommandCompleted(bool ok);
 	void ledDeviceCommandTimedOut();
@@ -135,6 +143,8 @@ private:
 	void disconnectSignalSlotsLedDevice();
 	void resetCommandState();
 	void enqueueSwitchOffLeds();
+	bool isOverlayActive() const { return !m_overlays.isEmpty(); }
+	void onOverlayChanged();
 	void enqueueOrSendCommand(LedDeviceCommands::Cmd cmd);
 	void sendCommand(LedDeviceCommands::Cmd cmd);
 	void cmdQueueAppend(LedDeviceCommands::Cmd cmd);
@@ -160,6 +170,8 @@ private:
 	QList<LedDeviceCommands::Cmd> m_cmdQueue;
 
 	QList<QRgb> m_savedColors;
+	QHash<quint64, LedOverlay::Layer> m_overlays;
+	quint64 m_overlaySequence{ 0 };
 	bool m_savedUsbPowerLedDisabled{ false };
 	int m_savedRefreshDelay{ 0 };
 	int m_savedColorDepth{ 0 };

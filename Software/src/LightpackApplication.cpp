@@ -700,7 +700,11 @@ void LightpackApplication::startApiServer()
 		connect(m_apiServer, &ApiServer::errorOnStartListening, m_settingsWindow, &SettingsWindow::onApiServer_ErrorOnStartListening);
 	}
 
-	connect(m_ledDeviceManager, &LedDeviceManager::ledDeviceSetColors,	m_pluginInterface, &LightpackPluginInterface::updateColorsCache,	Qt::QueuedConnection);
+	// getcolors reports the mode's colors, without the API overlay
+	connect(m_ledDeviceManager, &LedDeviceManager::baseColorsSent,	m_pluginInterface, &LightpackPluginInterface::updateColorsCache,	Qt::QueuedConnection);
+	qRegisterMetaType<QList<LedOverlay::Pixel>>("QList<LedOverlay::Pixel>");
+	connect(m_apiServer, &ApiServer::overlaySet,		m_ledDeviceManager, &LedDeviceManager::setOverlay,		Qt::QueuedConnection);
+	connect(m_apiServer, &ApiServer::overlayCleared,	m_ledDeviceManager, &LedDeviceManager::clearOverlay,	Qt::QueuedConnection);
 	connect(m_ledDeviceManager, &LedDeviceManager::ledDeviceSetSmoothSlowdown,			m_pluginInterface, &LightpackPluginInterface::updateSmoothCache,					Qt::QueuedConnection);
 	connect(m_ledDeviceManager, &LedDeviceManager::ledDeviceSetGamma,			m_pluginInterface, &LightpackPluginInterface::updateGammaCache,					Qt::QueuedConnection);
 	connect(m_ledDeviceManager, &LedDeviceManager::ledDeviceSetBrightness,			m_pluginInterface, &LightpackPluginInterface::updateBrightnessCache,				Qt::QueuedConnection);

@@ -38,6 +38,7 @@
 #include "ApiServerSetColorTask.hpp"
 #include "debug.h"
 #include "enums.hpp"
+#include "LedOverlay.hpp"
 
 struct ClientInfo
 {
@@ -45,6 +46,10 @@ struct ClientInfo
 	QString sessionKey;
 	int unknownCmdCount = 0;
 	int failedAuthCount = 0;
+	// API overlay of this connection
+	quint64 overlayOwner = 0;
+	QList<LedOverlay::Pixel> overlayPixels;
+	bool overlayFollowBrightness = true;
 	// Think about it. May be we need to save gamma,
 	// smooth and brightness and after success lock send
 	// this values to device?
@@ -191,6 +196,11 @@ public:
 	static const char * const CmdSetStatus_Off;
 
 	static const char * const CmdSetBacklight;
+	static const char * const CmdSetOverlay;
+	static const char * const CmdSetOverlayBrightness;
+	static const char * const CmdSetOverlayBrightness_Follow;
+	static const char * const CmdSetOverlayBrightness_Fixed;
+	static const char * const CmdClearOverlay;
 	static const char * const CmdSetBacklight_Ambilight;
 	static const char * const CmdSetBacklight_Moodlamp;
 	static const char * const CmdSetBacklight_Ambiance;
@@ -206,6 +216,8 @@ public:
 
 signals:
 	void startParseSetColorTask(QByteArray buffer);
+	void overlaySet(quint64 owner, const QList<LedOverlay::Pixel> & pixels, bool followBrightness);
+	void overlayCleared(quint64 owner);
 	void errorOnStartListening(QString errorMessage);
 	void clearColorBuffers();
 	void updateApiDeviceNumberOfLeds(int value);

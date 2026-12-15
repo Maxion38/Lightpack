@@ -1720,3 +1720,73 @@ void LedDeviceManagerTest::testSerialDevicesOpenDtrBehavior()
 	}
 #endif
 }
+
+void LedDeviceManagerTest::testOverlayParseAndBlend()
+{
+	QList<LedOverlay::Pixel> pixels;
+	QVERIFY(LedOverlay::parse("1-255,0,0;3-0,0,255,128;", 10, pixels));
+	QCOMPARE(pixels.size(), 2);
+	QCOMPARE(pixels[0].index, 0);
+	QCOMPARE(pixels[0].color, qRgb(255, 0, 0));
+	QCOMPARE(pixels[0].alpha, 255);
+	QCOMPARE(pixels[1].index, 2);
+	QCOMPARE(pixels[1].alpha, 128);
+	QVERIFY(LedOverlay::parse("", 10, pixels));
+	QVERIFY(pixels.isEmpty());
+	QVERIFY(!LedOverlay::parse("0-1,2,3", 10, pixels));      // LEDs start at 1
+	QVERIFY(!LedOverlay::parse("11-1,2,3", 10, pixels));     // past the last LED
+	QVERIFY(!LedOverlay::parse("1-256,0,0", 10, pixels));
+	QVERIFY(!LedOverlay::parse("1-1,2", 10, pixels));
+	QVERIFY(!LedOverlay::parse("x-1,2,3", 10, pixels));
+
+	// Squared mix, like the ambiance crossfades: half of black and white is ~180
+	QCOMPARE(LedOverlay::blend(qRgb(0, 0, 0), qRgb(255, 255, 255), 255), qRgb(255, 255, 255));
+	QCOMPARE(LedOverlay::blend(qRgb(10, 20, 30), qRgb(255, 255, 255), 0), qRgb(10, 20, 30));
+	QCOMPARE(qRed(LedOverlay::blend(qRgb(0, 0, 0), qRgb(255, 255, 255), 128)), 181);
+
+	// Later layers win; the mask tells the device which LEDs are overlaid
+	LedOverlay::Layer older{ { { 1, qRgb(255, 0, 0), 255 } }, true, 1 };
+	LedOverlay::Layer newer{ { { 1, qRgb(0, 255, 0), 255 }, { 2, qRgb(0, 0, 255), 255 } }, false, 2 };
+	QList<quint8> mask;
+	const QList<QRgb> base(4, qRgb(9, 9, 9));
+	const QList<QRgb> out = LedOverlay::compose(base, { newer, older }, mask);
+	QCOMPARE(out, QList<QRgb>({ qRgb(9, 9, 9), qRgb(0, 255, 0), qRgb(0, 0, 255), qRgb(9, 9, 9) }));
+	QCOMPARE(mask, QList<quint8>({ 0, 2, 2, 0 }));
+}
+
+void LedDeviceManagerTest::testOverlayOnTopAndWhileOff()
+{
+	MockLedDevice *dev = new MockLedDevice();
+	TestableLedDeviceManager mgr(dev);
+
+	QSignalSpy ioSpy(&mgr, &LedDeviceManager::ioDeviceSuccess);
+	mgr.init();
+	QTRY_VERIFY(ioSpy.count() >= 1 && mgr.m_linkState == LedDeviceManager::LinkState::Ready);
+
+	const QRgb white = qRgb(255, 255, 255);
+	const QRgb red = qRgb(255, 0, 0);
+	const QRgb black = qRgb(0, 0, 0);
+	auto settled = [&]() { return mgr.m_isLastCommandCompleted && mgr.m_cmdQueue.isEmpty(); };
+	auto lastFrame = [&]() { const auto h = dev->colorsHistorySnapshot(); return h.isEmpty() ? QList<QRgb>() : h.last(); };
+
+	mgr.setColors({ white, white, white });
+	QTRY_VERIFY_WITH_TIMEOUT(settled(), 1000);
+
+	// On top of the mode's colors
+	mgr.setOverlay(7, { { 1, red, 255 } }, true);
+	QTRY_VERIFY_WITH_TIMEOUT(settled() && lastFrame() == QList<QRgb>({ white, red, white }), 1000);
+
+	// Lights off: the overlay stays, everything else is black
+	dev->takeEvents();
+	mgr.switchOffLeds();
+	QTRY_VERIFY_WITH_TIMEOUT(settled() && lastFrame() == QList<QRgb>({ black, red, black }), 1000);
+	QVERIFY(!dev->eventsSnapshot().contains(QStringLiteral("offLeds")));
+
+	// Overlay gone while off: really off again
+	mgr.clearOverlay(7);
+	QTRY_VERIFY_WITH_TIMEOUT(settled() && dev->eventsSnapshot().contains(QStringLiteral("offLeds")), 1000);
+
+	// Back on: the mode's colors without the overlay
+	mgr.switchOnLeds();
+	QTRY_VERIFY_WITH_TIMEOUT(settled() && lastFrame() == QList<QRgb>({ white, white, white }), 1000);
+}

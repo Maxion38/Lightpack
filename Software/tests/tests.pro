@@ -84,6 +84,7 @@ HEADERS += \
     ../src/LedDeviceWarls.hpp \
     ../src/LedDeviceVirtual.hpp \
     ../src/LedDeviceManager.hpp \
+    ../src/LedOverlay.hpp \
     ../src/SystemSession.hpp \
     ../src/TimeEvaluations.hpp \
     ../src/WindowsPowerThrottling.hpp \
@@ -115,6 +116,7 @@ SOURCES += \
     ../src/LedDeviceWarls.cpp \
     ../src/LedDeviceVirtual.cpp \
     ../src/LedDeviceManager.cpp \
+    ../src/LedOverlay.cpp \
     ../src/TimeEvaluations.cpp \
     ../src/SoundVisualizer.cpp \
     ../src/LiquidColorGenerator.cpp \
