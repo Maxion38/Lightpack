@@ -63,6 +63,7 @@ LightpackApplication::~LightpackApplication()
 {
 
 	m_moodlampManager->start(false);
+	m_ambianceManager->start(false);
 	m_grabManager->start(false);
 	m_pluginManager->StopPlugins();
 
@@ -92,6 +93,8 @@ LightpackApplication::~LightpackApplication()
 #endif// SOUNDVIZ_SUPPORT
 	delete m_moodlampManager;
 	m_moodlampManager = NULL;
+	delete m_ambianceManager;
+	m_ambianceManager = NULL;
 
 	delete m_pluginManager;
 	m_pluginManager = NULL;
@@ -325,6 +328,7 @@ void LightpackApplication::startBacklight()
 	case Lightpack::AmbilightMode:
 		m_grabManager->start(isCanStart);
 		m_moodlampManager->start(false);
+		m_ambianceManager->start(false);
 #ifdef SOUNDVIZ_SUPPORT
 		if (m_soundManager)
 			m_soundManager->start(false);
@@ -334,6 +338,7 @@ void LightpackApplication::startBacklight()
 	case Lightpack::MoodLampMode:
 		m_grabManager->start(false);
 		m_moodlampManager->start(isCanStart);
+		m_ambianceManager->start(false);
 #ifdef SOUNDVIZ_SUPPORT
 		if (m_soundManager)
 			m_soundManager->start(false);
@@ -344,10 +349,21 @@ void LightpackApplication::startBacklight()
 	case Lightpack::SoundVisualizeMode:
 		m_grabManager->start(false);
 		m_moodlampManager->start(false);
+		m_ambianceManager->start(false);
 		if (m_soundManager)
 			m_soundManager->start(isCanStart);
 		break;
 #endif
+
+	case Lightpack::AmbianceMode:
+		m_grabManager->start(false);
+		m_moodlampManager->start(false);
+		m_ambianceManager->start(isCanStart);
+#ifdef SOUNDVIZ_SUPPORT
+		if (m_soundManager)
+			m_soundManager->start(false);
+#endif
+		break;
 
 	default:
 		qWarning() << Q_FUNC_INFO << "lightpackMode unsupported value =" << lightpackMode;
@@ -801,6 +817,8 @@ void LightpackApplication::initGrabManager()
 	m_moodlampManager = new MoodLampManager(NULL);
 	m_moodlampManager->initFromSettings();
 
+	m_ambianceManager = new AmbianceManager(NULL);
+
 #ifdef SOUNDVIZ_SUPPORT
 	m_soundManager = SoundManagerBase::create((!m_noGui && m_settingsWindow) ? m_settingsWindow->winId() : 0, NULL);
 	if (m_soundManager)
@@ -829,6 +847,12 @@ void LightpackApplication::initGrabManager()
 	connect(settings(), &Settings::moodLampLampChanged,						m_moodlampManager, &MoodLampManager::setCurrentLamp);
 	connect(settings(), &Settings::sendDataOnlyIfColorsChangesChanged,		m_moodlampManager, &MoodLampManager::setSendDataOnlyIfColorsChanged);
 
+	connect(settings(), &Settings::ambiancePresetChanged,					m_ambianceManager, &AmbianceManager::setPreset);
+	connect(settings(), &Settings::ambianceIntensityChanged,				m_ambianceManager, &AmbianceManager::setIntensity);
+	connect(settings(), &Settings::ambiancePlaylistEnabledChanged,			m_ambianceManager, &AmbianceManager::setPlaylistEnabled);
+	connect(settings(), &Settings::ambiancePlaylistMinutesChanged,			m_ambianceManager, &AmbianceManager::setPlaylistMinutes);
+	connect(settings(), &Settings::sendDataOnlyIfColorsChangesChanged,		m_ambianceManager, &AmbianceManager::setSendDataOnlyIfColorsChanged);
+
 #ifdef SOUNDVIZ_SUPPORT
 	if (m_soundManager)
 	{
@@ -849,6 +873,7 @@ void LightpackApplication::initGrabManager()
 	connect(settings(), &Settings::currentProfileInited,			m_grabManager, &GrabManager::settingsProfileChanged,			Qt::QueuedConnection);
 
 	connect(settings(), &Settings::currentProfileInited,			m_moodlampManager, &MoodLampManager::settingsProfileChanged,			Qt::QueuedConnection);
+	connect(settings(), &Settings::currentProfileInited,			m_ambianceManager, &AmbianceManager::settingsProfileChanged,			Qt::QueuedConnection);
 #ifdef SOUNDVIZ_SUPPORT
 	if (m_soundManager)
 		connect(settings(), &Settings::currentProfileInited,			m_soundManager, &SoundManagerBase::settingsProfileChanged);
@@ -881,6 +906,7 @@ void LightpackApplication::initGrabManager()
 
 	connect(m_grabManager, &GrabManager::updateLedsColors,	m_ledDeviceManager, &LedDeviceManager::setColors, Qt::QueuedConnection);
 	connect(m_moodlampManager, &MoodLampManager::updateLedsColors,	m_ledDeviceManager, &LedDeviceManager::setColors, Qt::QueuedConnection);
+	connect(m_ambianceManager, &AmbianceManager::updateLedsColors,	m_ledDeviceManager, &LedDeviceManager::setColors, Qt::QueuedConnection);
 	if (!m_noGui && m_settingsWindow)
 		connect(m_moodlampManager, &MoodLampManager::moodlampFrametime,		m_settingsWindow, &SettingsWindow::refreshAmbilightEvaluated, Qt::QueuedConnection);
 	connect(m_ledDeviceManager, &LedDeviceManager::openDeviceSuccess,				m_grabManager, &GrabManager::ledDeviceOpenSuccess, Qt::QueuedConnection);
@@ -906,6 +932,8 @@ void LightpackApplication::prepareForShutdown()
 		m_grabManager->start(false);
 	if (m_moodlampManager)
 		m_moodlampManager->start(false);
+	if (m_ambianceManager)
+		m_ambianceManager->start(false);
 #ifdef SOUNDVIZ_SUPPORT
 	if (m_soundManager)
 		m_soundManager->start(false);
@@ -977,6 +1005,7 @@ void LightpackApplication::settingsChanged()
 	case Lightpack::AmbilightMode:
 		m_grabManager->start(isCanStart);
 		m_moodlampManager->start(false);
+		m_ambianceManager->start(false);
 #ifdef SOUNDVIZ_SUPPORT
 		if (m_soundManager)
 			m_soundManager->start(false);
@@ -987,14 +1016,26 @@ void LightpackApplication::settingsChanged()
 	case Lightpack::SoundVisualizeMode:
 		m_grabManager->start(false);
 		m_moodlampManager->start(false);
+		m_ambianceManager->start(false);
 		if (m_soundManager)
 			m_soundManager->start(isCanStart);
 		break;
 #endif
 
+	case Lightpack::AmbianceMode:
+		m_grabManager->start(false);
+		m_moodlampManager->start(false);
+		m_ambianceManager->start(isCanStart);
+#ifdef SOUNDVIZ_SUPPORT
+		if (m_soundManager)
+			m_soundManager->start(false);
+#endif
+		break;
+
 	default:
 		m_grabManager->start(false);
 		m_moodlampManager->start(isCanStart);
+		m_ambianceManager->start(false);
 #ifdef SOUNDVIZ_SUPPORT
 		if (m_soundManager)
 			m_soundManager->start(false);
@@ -1005,6 +1046,7 @@ void LightpackApplication::settingsChanged()
 	//Force update colors on device for start ping device
 	m_grabManager->reset();
 	m_moodlampManager->reset();
+	m_ambianceManager->reset();
 #ifdef SOUNDVIZ_SUPPORT
 	if (m_soundManager)
 		m_soundManager->reset();

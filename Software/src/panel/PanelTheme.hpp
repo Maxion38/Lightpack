@@ -48,6 +48,7 @@ namespace PanelTheme
 	enum class Icon {
 		Sun,
 		Moon,
+		Sparkle,
 		ChevronDown,
 		Gear,
 		Close,

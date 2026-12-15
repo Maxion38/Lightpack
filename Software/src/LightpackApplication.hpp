@@ -28,6 +28,7 @@
 
 #include "SettingsWindow.hpp"
 #include "LedDeviceManager.hpp"
+#include "ambiance/AmbianceManager.hpp"
 #include "qtsingleapplication.h"
 
 #include <memory>
@@ -120,6 +121,7 @@ private:
 	QThread *m_apiServerThread{nullptr};
 	GrabManager *m_grabManager{nullptr};
 	MoodLampManager *m_moodlampManager{nullptr};
+	AmbianceManager *m_ambianceManager{nullptr};
 #ifdef SOUNDVIZ_SUPPORT
 	SoundManagerBase *m_soundManager{nullptr};
 #endif

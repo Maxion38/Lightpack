@@ -308,7 +308,10 @@ SOURCES += \
     panel/ModeBodies.cpp \
     panel/MainPanel.cpp \
     panel/Pages.cpp \
+    panel/AmbianceBody.cpp \
     ambiance/AmbianceEffects.cpp \
+    ambiance/AmbianceLibrary.cpp \
+    ambiance/AmbianceManager.cpp \
     UpdatesProcessor.cpp \
     LightpackCommandLineParser.cpp
 
@@ -374,8 +377,11 @@ HEADERS += \
     panel/ModeBodies.hpp \
     panel/MainPanel.hpp \
     panel/Pages.hpp \
+    panel/AmbianceBody.hpp \
     panel/PanelController.hpp \
     ambiance/AmbianceEffects.hpp \
+    ambiance/AmbianceLibrary.hpp \
+    ambiance/AmbianceManager.hpp \
     UpdatesProcessor.hpp \
     LightpackCommandLineParser.hpp \
     WizardWaitHelper.hpp \

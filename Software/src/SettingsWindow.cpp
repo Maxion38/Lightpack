@@ -1516,6 +1516,11 @@ void SettingsWindow::onLightpackModeChanged(Lightpack::Mode mode)
 		break;
 #endif
 
+	case Lightpack::AmbianceMode:
+		// Only the compact panel has an Ambiance page
+		emit showLedWidgets(false);
+		break;
+
 	default:
 		DEBUG_LOW_LEVEL << "LightpacckMode unsuppotred value =" << mode;
 		break;

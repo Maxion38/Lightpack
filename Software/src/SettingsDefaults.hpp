@@ -201,6 +201,18 @@ static const int SpeedMax = 100;
 static const QString ColorDefault = QStringLiteral("#00FF00");
 static const bool IsLiquidModeDefault = true;
 }
+// [Ambiance]
+namespace Ambiance
+{
+static const QString PresetDefault = QStringLiteral("Aurore bor\u00e9ale"); // the plugin's default preset
+static const int IntensityMin = 5;
+static const int IntensityDefault = 70;
+static const int IntensityMax = 100;
+static const bool IsPlaylistEnabledDefault = false;
+static const int PlaylistMinutesMin = 1;
+static const int PlaylistMinutesDefault = 15;
+static const int PlaylistMinutesMax = 240;
+}
 // [SoundVisualizer]
 namespace SoundVisualizer
 {

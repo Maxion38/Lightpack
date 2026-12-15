@@ -223,6 +223,14 @@ public:
 	static void setMoodLampSpeed(int value);
 	static int getMoodLampLamp();
 	static void setMoodLampLamp(int value);
+	static QString getAmbiancePreset();
+	static void setAmbiancePreset(const QString & name);
+	static int getAmbianceIntensity();
+	static void setAmbianceIntensity(int value);
+	static bool isAmbiancePlaylistEnabled();
+	static void setAmbiancePlaylistEnabled(bool isEnabled);
+	static int getAmbiancePlaylistMinutes();
+	static void setAmbiancePlaylistMinutes(int minutes);
 
 #ifdef SOUNDVIZ_SUPPORT
 	static int getSoundVisualizerDevice();
@@ -380,6 +388,10 @@ signals:
 	void moodLampColorChanged(const QColor color);
 	void moodLampSpeedChanged(int value);
 	void moodLampLampChanged(int value);
+	void ambiancePresetChanged(const QString & name);
+	void ambianceIntensityChanged(int value);
+	void ambiancePlaylistEnabledChanged(bool isEnabled);
+	void ambiancePlaylistMinutesChanged(int minutes);
 #ifdef SOUNDVIZ_SUPPORT
 	void soundVisualizerDeviceChanged(int value);
 	void soundVisualizerVisualizerChanged(int value);

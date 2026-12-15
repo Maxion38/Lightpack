@@ -238,6 +238,14 @@ static const QString Color = QStringLiteral("MoodLamp/Color");
 static const QString Speed = QStringLiteral("MoodLamp/Speed");
 static const QString Lamp = QStringLiteral("MoodLamp/Lamp");
 }
+// [Ambiance]
+namespace Ambiance
+{
+static const QString Preset = QStringLiteral("Ambiance/Preset");
+static const QString Intensity = QStringLiteral("Ambiance/Intensity");
+static const QString IsPlaylistEnabled = QStringLiteral("Ambiance/Playlist");
+static const QString PlaylistMinutes = QStringLiteral("Ambiance/PlaylistMinutes");
+}
 // [SoundVisualizer]
 namespace SoundVisualizer
 {
@@ -287,6 +295,7 @@ namespace LightpackMode
 static const QString Ambilight = QStringLiteral("Ambilight");
 static const QString MoodLamp = QStringLiteral("MoodLamp");
 static const QString SoundVisualizer = QStringLiteral("SoundVisualizer");
+static const QString Ambiance = QStringLiteral("Ambiance");
 }
 
 namespace GrabberType
@@ -1808,6 +1817,10 @@ Lightpack::Mode Settings::getLightpackMode()
 	{
 		return Lightpack::MoodLampMode;
 	}
+	else if (strMode == Profile::Value::LightpackMode::Ambiance)
+	{
+		return Lightpack::AmbianceMode;
+	}
 #ifdef SOUNDVIZ_SUPPORT
 	else if (strMode == Profile::Value::LightpackMode::SoundVisualizer)
 	{
@@ -1835,6 +1848,11 @@ void Settings::setLightpackMode(Lightpack::Mode mode)
 	else if (mode == Lightpack::MoodLampMode)
 	{
 		setValue(Profile::Key::LightpackMode, Profile::Value::LightpackMode::MoodLamp);
+		emit m_this->lightpackModeChanged(mode);
+	}
+	else if (mode == Lightpack::AmbianceMode)
+	{
+		setValue(Profile::Key::LightpackMode, Profile::Value::LightpackMode::Ambiance);
 		emit m_this->lightpackModeChanged(mode);
 	}
 #ifdef SOUNDVIZ_SUPPORT
@@ -1900,6 +1918,56 @@ void Settings::setMoodLampLamp(int value)
 	DEBUG_LOW_LEVEL << Q_FUNC_INFO;
 	setValue(Profile::Key::MoodLamp::Lamp, value);
 	emit m_this->moodLampLampChanged(value);
+}
+
+QString Settings::getAmbiancePreset()
+{
+	return value(Profile::Key::Ambiance::Preset).toString();
+}
+
+void Settings::setAmbiancePreset(const QString & name)
+{
+	DEBUG_LOW_LEVEL << Q_FUNC_INFO << name;
+	setValue(Profile::Key::Ambiance::Preset, name);
+	emit m_this->ambiancePresetChanged(name);
+}
+
+int Settings::getAmbianceIntensity()
+{
+	return qBound(Profile::Ambiance::IntensityMin, value(Profile::Key::Ambiance::Intensity).toInt(), Profile::Ambiance::IntensityMax);
+}
+
+void Settings::setAmbianceIntensity(int value)
+{
+	DEBUG_LOW_LEVEL << Q_FUNC_INFO << value;
+	value = qBound(Profile::Ambiance::IntensityMin, value, Profile::Ambiance::IntensityMax);
+	setValue(Profile::Key::Ambiance::Intensity, value);
+	emit m_this->ambianceIntensityChanged(value);
+}
+
+bool Settings::isAmbiancePlaylistEnabled()
+{
+	return value(Profile::Key::Ambiance::IsPlaylistEnabled).toBool();
+}
+
+void Settings::setAmbiancePlaylistEnabled(bool isEnabled)
+{
+	DEBUG_LOW_LEVEL << Q_FUNC_INFO << isEnabled;
+	setValue(Profile::Key::Ambiance::IsPlaylistEnabled, isEnabled);
+	emit m_this->ambiancePlaylistEnabledChanged(isEnabled);
+}
+
+int Settings::getAmbiancePlaylistMinutes()
+{
+	return qBound(Profile::Ambiance::PlaylistMinutesMin, value(Profile::Key::Ambiance::PlaylistMinutes).toInt(), Profile::Ambiance::PlaylistMinutesMax);
+}
+
+void Settings::setAmbiancePlaylistMinutes(int minutes)
+{
+	DEBUG_LOW_LEVEL << Q_FUNC_INFO << minutes;
+	minutes = qBound(Profile::Ambiance::PlaylistMinutesMin, minutes, Profile::Ambiance::PlaylistMinutesMax);
+	setValue(Profile::Key::Ambiance::PlaylistMinutes, minutes);
+	emit m_this->ambiancePlaylistMinutesChanged(minutes);
 }
 
 #ifdef SOUNDVIZ_SUPPORT
@@ -2283,6 +2351,11 @@ void Settings::initCurrentProfile(bool isResetDefault)
 	setNewOption(Profile::Key::MoodLamp::Color,						Profile::MoodLamp::ColorDefault, isResetDefault);
 	setNewOption(Profile::Key::MoodLamp::Speed,						Profile::MoodLamp::SpeedDefault, isResetDefault);
 	setNewOption(Profile::Key::MoodLamp::Lamp,						Profile::MoodLamp::LampDefault, isResetDefault);
+	// [Ambiance]
+	setNewOption(Profile::Key::Ambiance::Preset,					Profile::Ambiance::PresetDefault, isResetDefault);
+	setNewOption(Profile::Key::Ambiance::Intensity,					Profile::Ambiance::IntensityDefault, isResetDefault);
+	setNewOption(Profile::Key::Ambiance::IsPlaylistEnabled,			Profile::Ambiance::IsPlaylistEnabledDefault, isResetDefault);
+	setNewOption(Profile::Key::Ambiance::PlaylistMinutes,			Profile::Ambiance::PlaylistMinutesDefault, isResetDefault);
 #ifdef SOUNDVIZ_SUPPORT
 	// [SoundVisualizer]
 	setNewOption(Profile::Key::SoundVisualizer::Device,				Profile::SoundVisualizer::DeviceDefault, isResetDefault);

@@ -22,6 +22,7 @@ class QTimer;
 
 namespace Panel
 {
+class AmbianceBody;
 class AppPage;
 class BrightnessPopup;
 class PanelController;
@@ -89,6 +90,7 @@ private:
 	HomePage * m_home = nullptr;
 	ScreenGrabbingBody * m_grabBody = nullptr;
 	MoodLampBody * m_moodLampBody = nullptr;
+	AmbianceBody * m_ambianceBody = nullptr;
 	SoundVizBody * m_soundVizBody = nullptr;
 	QButtonGroup * m_tabs = nullptr;
 	PanelController * m_controller = nullptr;

@@ -94,6 +94,24 @@ void paintIcon(QPainter & painter, Icon icon, const QRectF & rect, const QColor 
 		painter.drawPath(disc.subtracted(bite));
 		break;
 	}
+	case Icon::Sparkle: {
+		// A large four-pointed star and a small one: "ambiance"
+		auto star = [](QPointF c, double r) {
+			QPainterPath path;
+			const double w = r * 0.28;
+			path.moveTo(c.x(), c.y() - r);
+			path.quadTo(c.x() + w * 0.35, c.y() - w * 0.35, c.x() + r, c.y());
+			path.quadTo(c.x() + w * 0.35, c.y() + w * 0.35, c.x(), c.y() + r);
+			path.quadTo(c.x() - w * 0.35, c.y() + w * 0.35, c.x() - r, c.y());
+			path.quadTo(c.x() - w * 0.35, c.y() - w * 0.35, c.x(), c.y() - r);
+			return path;
+		};
+		painter.setPen(Qt::NoPen);
+		painter.setBrush(color);
+		painter.drawPath(star(QPointF(10.5, 13), 8));
+		painter.drawPath(star(QPointF(18.5, 5.5), 3.6));
+		break;
+	}
 	case Icon::ChevronDown:
 		painter.drawPolyline(QPolygonF({ QPointF(7, 10), QPointF(12, 15), QPointF(17, 10) }));
 		break;

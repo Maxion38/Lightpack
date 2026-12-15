@@ -54,6 +54,7 @@ enum Mode {
 	AmbilightMode,
 	MoodLampMode,
 	SoundVisualizeMode,
+	AmbianceMode,
 	UnknownMode,
 	Default = AmbilightMode
 };

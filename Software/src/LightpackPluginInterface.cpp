@@ -511,6 +511,8 @@ bool LightpackPluginInterface::SetBacklight(const QString& sessionKey, int backl
 		status = Lightpack::AmbilightMode;
 	else if (backlight == 2)
 		status = Lightpack::MoodLampMode;
+	else if (backlight == 4)
+		status = Lightpack::AmbianceMode;
 #ifdef SOUNDVIZ_SUPPORT
 	else if (backlight == 3)
 		status = Lightpack::SoundVisualizeMode;
@@ -676,6 +678,9 @@ int LightpackPluginInterface::GetBacklight()
 		break;
 	case Lightpack::MoodLampMode:
 		return 2;
+		break;
+	case Lightpack::AmbianceMode:
+		return 4;
 		break;
 #ifdef SOUNDVIZ_SUPPORT
 	case Lightpack::SoundVisualizeMode:

@@ -18,6 +18,7 @@
 #include <QTimer>
 #include <QVBoxLayout>
 
+#include "AmbianceBody.hpp"
 #include "HomePage.hpp"
 #include "ModeBodies.hpp"
 #include "Pages.hpp"
@@ -68,6 +69,8 @@ MainPanel::MainPanel(PanelController * controller, QWidget * parent)
 	connect(m_grabBody, &ScreenGrabbingBody::ledZonesWhiteRequested, this, &MainPanel::ledZonesWhiteRequested);
 	m_moodLampBody = new MoodLampBody(m_home);
 	m_home->setModeBody(Lightpack::MoodLampMode, m_moodLampBody);
+	m_ambianceBody = new AmbianceBody(m_home);
+	m_home->setModeBody(Lightpack::AmbianceMode, m_ambianceBody);
 #ifdef SOUNDVIZ_SUPPORT
 	m_soundVizBody = new SoundVizBody(m_home);
 	m_home->setModeBody(Lightpack::SoundVisualizeMode, m_soundVizBody);
@@ -222,6 +225,7 @@ void MainPanel::updateFromSettings()
 	m_home->updateFromSettings();
 	m_grabBody->updateFromSettings();
 	m_moodLampBody->updateFromSettings();
+	m_ambianceBody->updateFromSettings();
 #ifdef SOUNDVIZ_SUPPORT
 	m_soundVizBody->updateFromSettings();
 #endif

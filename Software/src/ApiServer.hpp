@@ -123,6 +123,7 @@ public:
 	static const char * const CmdGetBacklight;
 	static const char * const CmdResultBacklight_Ambilight;
 	static const char * const CmdResultBacklight_Moodlamp;
+	static const char * const CmdResultBacklight_Ambiance;
 #ifdef SOUNDVIZ_SUPPORT
 	static const char * const CmdResultBacklight_SoundViz;
 #endif
@@ -192,6 +193,7 @@ public:
 	static const char * const CmdSetBacklight;
 	static const char * const CmdSetBacklight_Ambilight;
 	static const char * const CmdSetBacklight_Moodlamp;
+	static const char * const CmdSetBacklight_Ambiance;
 #ifdef SOUNDVIZ_SUPPORT
 	static const char * const CmdSetBacklight_SoundViz;
 #endif

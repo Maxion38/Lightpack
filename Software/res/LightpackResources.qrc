@@ -51,5 +51,6 @@
         <file>icons/persist.png</file>
         <file>plugin-template.ini</file>
         <file>panel/panel.qss</file>
+        <file>ambiances/presets.json</file>
     </qresource>
 </RCC>

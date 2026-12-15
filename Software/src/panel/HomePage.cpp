@@ -23,6 +23,7 @@ HomePage::HomePage(QWidget * parent)
 	m_modes = {
 		{ Lightpack::AmbilightMode, PanelTheme::Icon::Monitor, tr("Screen grabbing"), nullptr },
 		{ Lightpack::MoodLampMode, PanelTheme::Icon::Lamp, tr("Mood lamp"), nullptr },
+		{ Lightpack::AmbianceMode, PanelTheme::Icon::Sparkle, tr("Ambiance"), nullptr },
 #ifdef SOUNDVIZ_SUPPORT
 		{ Lightpack::SoundVisualizeMode, PanelTheme::Icon::SoundWave, tr("Sound visualization"), nullptr },
 #endif

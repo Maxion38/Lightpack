@@ -110,6 +110,7 @@ const char * const ApiServer::CmdResultSizeMonitor = "sizemonitor:";
 const char * const ApiServer::CmdGetBacklight = "getmode";
 const char * const ApiServer::CmdResultBacklight_Ambilight = "mode:ambilight\r\n";
 const char * const ApiServer::CmdResultBacklight_Moodlamp = "mode:moodlamp\r\n";
+const char * const ApiServer::CmdResultBacklight_Ambiance = "mode:ambiance\r\n";
 #ifdef SOUNDVIZ_SUPPORT
 const char * const ApiServer::CmdResultBacklight_SoundViz = "mode:soundviz\r\n";
 #endif
@@ -180,6 +181,7 @@ const char * const ApiServer::CmdSetStatus_Off = "off";
 const char * const ApiServer::CmdSetBacklight = "setmode:";
 const char * const ApiServer::CmdSetBacklight_Ambilight = "ambilight";
 const char * const ApiServer::CmdSetBacklight_Moodlamp = "moodlamp";
+const char * const ApiServer::CmdSetBacklight_Ambiance = "ambiance";
 #ifdef SOUNDVIZ_SUPPORT
 const char * const ApiServer::CmdSetBacklight_SoundViz = "soundviz";
 #endif
@@ -709,6 +711,9 @@ void ApiServer::clientProcessCommands()
 				break;
 			case Lightpack::MoodLampMode:
 				result = CmdResultBacklight_Moodlamp;
+				break;
+			case Lightpack::AmbianceMode:
+				result = CmdResultBacklight_Ambiance;
 				break;
 #ifdef SOUNDVIZ_SUPPORT
 			case Lightpack::SoundVisualizeMode:
@@ -1357,6 +1362,8 @@ void ApiServer::clientProcessCommands()
 					status = 1;
 				else if (cmdBuffer == CmdSetBacklight_Moodlamp)
 					status = 2;
+				else if (cmdBuffer == CmdSetBacklight_Ambiance)
+					status = 4;
 #ifdef SOUNDVIZ_SUPPORT
 				else if (cmdBuffer == CmdSetBacklight_SoundViz)
 					status = 3;
@@ -1626,8 +1633,9 @@ void ApiServer::initHelpMessage()
 				formatHelp(CmdResultBacklight_Ambilight) +
 				formatHelp(CmdResultBacklight_Moodlamp)
 #ifdef SOUNDVIZ_SUPPORT
-				+ formatHelp(CmdResultBacklight_Moodlamp)
+				+ formatHelp(CmdResultBacklight_SoundViz)
 #endif
+				+ formatHelp(CmdResultBacklight_Ambiance)
 				);
 	m_helpMessage += formatHelp(
 				CmdGetGamma,
@@ -1741,6 +1749,7 @@ void ApiServer::initHelpMessage()
 #ifdef SOUNDVIZ_SUPPORT
 				+ formatHelp(CmdSetBacklight + QString(CmdSetBacklight_SoundViz))
 #endif
+				+ formatHelp(CmdSetBacklight + QString(CmdSetBacklight_Ambiance))
 				,
 				helpCmdSetResults);
 
