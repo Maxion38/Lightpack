@@ -158,3 +158,22 @@ QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {
 #mainPanel QLabel:disabled, #mainPanel QLabel#sliderValue:disabled {
 	color: #5c5c5c;
 }
+
+/* Text fields and buttons (App & device page) */
+#mainPanel QLineEdit#panelEdit {
+	background: #262626;
+	border: 1px solid #383838;
+	border-radius: 6px;
+	padding: 4px 8px;
+	selection-background-color: #4a4a4a;
+}
+#mainPanel QLineEdit#panelEdit:focus { border-color: #5a5a5a; }
+#mainPanel QPushButton#panelButton {
+	background: #2b2b2b;
+	border: 1px solid #3a3a3a;
+	border-radius: 6px;
+	padding: 4px 14px;
+}
+#mainPanel QPushButton#panelButton:hover { background: #333333; }
+#mainPanel QPushButton#panelButton:pressed { background: #3a3a3a; }
+#mainPanel QPushButton#panelButton:disabled { color: #5c5c5c; border-color: #303030; }

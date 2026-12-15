@@ -1961,7 +1961,12 @@ void SettingsWindow::createTrayIcon()
 
 	// The compact panel opens with a left click on the tray icon; the classic
 	// window stays available from the tray menu and the panel's gear button.
-	m_panel = new Panel::MainPanel();
+	m_panel = new Panel::MainPanel(this);
+	m_panel->setPlugins(_plugins);
+	m_panel->setBacklightOn(isBacklightOn());
+	connect(this, &SettingsWindow::backlightStatusChanged, m_panel, [this](Backlight::Status) {
+		m_panel->setBacklightOn(isBacklightOn());
+	});
 	connect(m_trayIcon, &SysTrayIcon::togglePanel, m_panel, &Panel::MainPanel::toggleNear);
 	connect(m_panel, &Panel::MainPanel::profileSwitchRequested, this, &SettingsWindow::profileTraySwitch);
 	connect(m_panel, &Panel::MainPanel::classicSettingsRequested, this, &SettingsWindow::showSettings);
@@ -2280,6 +2285,13 @@ void SettingsWindow::updatePlugin(const QList<Plugin*>& plugins)
 	_plugins = plugins;
 	// sort priority
 	std::sort(_plugins.begin(), _plugins.end(), SettingsWindow::toPriority);
+	refreshClassicPluginList();
+	if (m_panel)
+		m_panel->setPlugins(_plugins);
+}
+
+void SettingsWindow::refreshClassicPluginList()
+{
 	ui->list_Plugins->clear();
 	foreach(Plugin* plugin, _plugins){
 		int index = _plugins.indexOf(plugin);
@@ -2348,6 +2360,8 @@ void SettingsWindow::on_pushButton_ReloadPlugins_clicked()
 	ui->list_Plugins->clear();
 	_plugins.clear();
 	ui->pushButton_ReloadPlugins->setEnabled(false);
+	if (m_panel)
+		m_panel->setPlugins(_plugins);
 	emit reloadPlugins();
 }
 
@@ -2435,4 +2449,167 @@ void SettingsWindow::onCheckBox_checkForUpdates_Toggled(bool isEnabled)
 void SettingsWindow::onCheckBox_installUpdates_Toggled(bool isEnabled)
 {
 	Settings::setInstallUpdatesEnabled(isEnabled);
+}
+
+// ----------------------------------------------------------------------------
+// Panel::PanelController: the compact panel acts through the classic window's
+// widgets and slots, so both stay in sync.
+// ----------------------------------------------------------------------------
+
+void SettingsWindow::switchProfile(const QString & name)
+{
+	profileTraySwitch(name);
+}
+
+QString SettingsWindow::createProfile()
+{
+	profileNew();
+	return Settings::getCurrentProfileName();
+}
+
+bool SettingsWindow::renameCurrentProfile(const QString & name)
+{
+	// Same characters as the classic window's validator refuses
+	static const QRegularExpression forbidden(QStringLiteral("[<>:\"/\\\\|?*]"));
+	const QString trimmed = name.trimmed();
+	if (trimmed.isEmpty() || trimmed.contains(forbidden)
+		|| (trimmed != Settings::getCurrentProfileName() && Settings::findAllProfiles().contains(trimmed)))
+		return false;
+	ui->comboBox_Profiles->lineEdit()->setText(trimmed);
+	profileRename();
+	if (m_trayIcon)
+		m_trayIcon->updateProfiles();
+	return true;
+}
+
+void SettingsWindow::deleteCurrentProfile()
+{
+	profileDeleteCurrent();
+}
+
+void SettingsWindow::resetCurrentProfile()
+{
+	profileResetToDefaultCurrent();
+}
+
+void SettingsWindow::openCurrentProfileFile()
+{
+	openCurrentProfile();
+}
+
+QList<Plugin *> SettingsWindow::plugins() const
+{
+	return _plugins;
+}
+
+void SettingsWindow::setPluginEnabled(Plugin * plugin, bool enabled)
+{
+	if (plugin->isEnabled() != enabled)
+		plugin->setEnabled(enabled);
+	const int index = _plugins.indexOf(plugin);
+	for (int row = 0; row < ui->list_Plugins->count(); ++row) {
+		QListWidgetItem * item = ui->list_Plugins->item(row);
+		if (item->data(Qt::UserRole).toInt() == index)
+			item->setCheckState(enabled ? Qt::Checked : Qt::Unchecked);
+	}
+}
+
+void SettingsWindow::setPluginOrder(const QList<Plugin *> & order)
+{
+	// Same rule as the classic list: first = highest priority
+	const int count = order.size();
+	for (int i = 0; i < count; ++i)
+		order[i]->setPriority(count - i);
+	_plugins = order;
+	refreshClassicPluginList();
+}
+
+void SettingsWindow::reloadAllPlugins()
+{
+	on_pushButton_ReloadPlugins_clicked();
+}
+
+void SettingsWindow::openPluginsFolder()
+{
+	const QString path = Settings::getApplicationDirPath() + QStringLiteral("Plugins");
+	QDir().mkpath(path);
+	openFolder(path);
+}
+
+void SettingsWindow::openFolder(const QString & path)
+{
+	const QString nativePath = QDir::toNativeSeparators(QDir(path).absolutePath());
+#ifdef Q_OS_WIN
+	if (WinUtils::IsUserAdmin()) {
+		// Never open an elevated Explorer
+		wchar_t winDir[MAX_PATH] = {};
+		if (GetWindowsDirectoryW(winDir, MAX_PATH) > 0) {
+			const QString explorerExe = QString::fromWCharArray(winDir) + QStringLiteral("\\explorer.exe");
+			if (!Plugin::launchProgramUnelevatedDetached(explorerExe, QStringList() << nativePath, QString()))
+				qWarning() << Q_FUNC_INFO << "Refused to launch elevated Explorer for" << nativePath;
+		}
+		return;
+	}
+#endif
+	QDesktopServices::openUrl(QUrl::fromLocalFile(nativePath));
+}
+
+QStringList SettingsWindow::languages() const
+{
+	QStringList names;
+	for (int i = 0; i < ui->comboBox_Language->count(); ++i)
+		names << ui->comboBox_Language->itemText(i);
+	return names;
+}
+
+int SettingsWindow::currentLanguage() const
+{
+	return ui->comboBox_Language->currentIndex();
+}
+
+void SettingsWindow::setLanguage(int index)
+{
+	ui->comboBox_Language->setCurrentIndex(index);
+}
+
+void SettingsWindow::setLoggingLevel(int level)
+{
+	ui->spinBox_LoggingLevel->setValue(level);
+}
+
+void SettingsWindow::openLogsFolder()
+{
+	onOpenLogs_clicked();
+}
+
+bool SettingsWindow::isDeviceResponding() const
+{
+	return m_backlightStatus != Backlight::StatusDeviceError;
+}
+
+void SettingsWindow::runSetupWizard()
+{
+	onRunConfigurationWizard_clicked();
+}
+
+void SettingsWindow::showClassicSettings()
+{
+	if (m_panel)
+		m_panel->hide();
+	showSettings();
+}
+
+bool SettingsWindow::isBacklightOn() const
+{
+	return m_backlightStatus != Backlight::StatusOff;
+}
+
+void SettingsWindow::setBacklightOn(bool on)
+{
+	if (on == isBacklightOn())
+		return;
+	if (on)
+		backlightOn();
+	else
+		backlightOff();
 }

@@ -40,6 +40,7 @@
 #include "ColorButton.hpp"
 #include "enums.hpp"
 #include "Plugin.hpp"
+#include "panel/PanelController.hpp"
 
 namespace Ui {
 	class SettingsWindow;
@@ -49,7 +50,7 @@ class GrabManager; // forward declaration
 class SysTrayIcon;
 namespace Panel { class MainPanel; }
 
-class SettingsWindow : public QMainWindow {
+class SettingsWindow : public QMainWindow, public Panel::PanelController {
 	Q_OBJECT
 public:
 	SettingsWindow(QWidget *parent = 0);
@@ -295,6 +296,33 @@ private:
 	bool m_isHotkeySelectionChanging;
 	SysTrayIcon *m_trayIcon;
 	Panel::MainPanel *m_panel = nullptr;
+	void refreshClassicPluginList();
+	void openFolder(const QString & path);
+
+public:
+	// Panel::PanelController
+	void switchProfile(const QString & name) override;
+	QString createProfile() override;
+	bool renameCurrentProfile(const QString & name) override;
+	void deleteCurrentProfile() override;
+	void resetCurrentProfile() override;
+	void openCurrentProfileFile() override;
+	QList<Plugin *> plugins() const override;
+	void setPluginEnabled(Plugin * plugin, bool enabled) override;
+	void setPluginOrder(const QList<Plugin *> & order) override;
+	void reloadAllPlugins() override;
+	void openPluginsFolder() override;
+	QStringList languages() const override;
+	int currentLanguage() const override;
+	void setLanguage(int index) override;
+	void setLoggingLevel(int level) override;
+	void openLogsFolder() override;
+	bool isDeviceResponding() const override;
+	void runSetupWizard() override;
+	void showClassicSettings() override;
+	bool isBacklightOn() const override;
+	void setBacklightOn(bool on) override;
+private:
 
 	QLabel *m_labelStatusIcon;
 	QLabel *labelProfile;

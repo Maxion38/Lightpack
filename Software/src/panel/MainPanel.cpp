@@ -16,12 +16,15 @@
 #include <QScreen>
 #include <QStackedWidget>
 #include <QTimer>
+#include <QToolTip>
 #include <QVBoxLayout>
 
 #include "HomePage.hpp"
 #include "ModeBodies.hpp"
+#include "Pages.hpp"
 #include "PanelTheme.hpp"
 #include "PanelWidgets.hpp"
+#include "PanelController.hpp"
 #include "Settings.hpp"
 
 using namespace SettingsScope;
@@ -37,9 +40,10 @@ namespace
 	constexpr qint64 ReopenGuardMs = 350;
 }
 
-MainPanel::MainPanel(QWidget * parent)
+MainPanel::MainPanel(PanelController * controller, QWidget * parent)
 	: QWidget(parent, Qt::Tool | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint | Qt::NoDropShadowWindowHint)
 {
+	m_controller = controller;
 	setObjectName(QStringLiteral("mainPanel"));
 	setAttribute(Qt::WA_TranslucentBackground);
 	setWindowTitle(QStringLiteral("Prismatik"));
@@ -54,7 +58,8 @@ MainPanel::MainPanel(QWidget * parent)
 
 	m_pages = new QStackedWidget(this);
 	m_pages->setObjectName(QStringLiteral("pages"));
-	m_pages->addWidget(createPlaceholderPage(tr("Plugins"), tr("Your plugins will be listed here.")));
+	m_pluginsPage = new PluginsPage(m_controller, m_pages);
+	m_pages->addWidget(m_pluginsPage);
 	m_home = new HomePage(m_pages);
 	m_pages->addWidget(m_home);
 
@@ -69,7 +74,10 @@ MainPanel::MainPanel(QWidget * parent)
 	m_home->setModeBody(Lightpack::SoundVisualizeMode, m_soundVizBody);
 	connect(m_soundVizBody, &SoundVizBody::listsRequested, this, &MainPanel::soundVizListsRequested);
 #endif
-	m_pages->addWidget(createPlaceholderPage(tr("Brightness"), tr("Brightness, gamma and when to keep the lights on will be set here.")));
+	m_settingsPage = new SettingsPage(m_controller, m_pages);
+	m_pages->addWidget(m_settingsPage);
+	m_appPage = new AppPage(m_controller, m_pages);
+	m_pages->addWidget(m_appPage);
 	layout->addWidget(m_pages, 1);
 
 	layout->addWidget(createNavBar());
@@ -82,10 +90,10 @@ MainPanel::MainPanel(QWidget * parent)
 	connect(settings, &Settings::currentProfileNameChanged, this, &MainPanel::updateFromSettings);
 	connect(settings, &Settings::deviceBrightnessChanged, this, [this](int value) {
 		m_brightnessPopup->setValue(value);
-		m_sunButton->setToolTip(tr("Overall brightness: %1%").arg(value));
+		updateSunButton();
 	});
 
-	showPage(HomePageIndex);
+	showPage(HomeTab);
 	updateFromSettings();
 }
 
@@ -103,7 +111,21 @@ QWidget * MainPanel::createTitleBar()
 	left->setSpacing(2);
 	m_sunButton = new IconButton(Icon::Sun, 22, bar);
 	m_sunButton->setIconColor(sun());
-	connect(m_sunButton, &IconButton::clicked, this, &MainPanel::showBrightnessPopup);
+	// One click opens the brightness slider, a double click turns the lights
+	// on or off: wait for the double-click delay before opening the slider.
+	m_sunClickTimer = new QTimer(this);
+	m_sunClickTimer->setSingleShot(true);
+	m_sunClickTimer->setInterval(QApplication::doubleClickInterval());
+	connect(m_sunClickTimer, &QTimer::timeout, this, &MainPanel::showBrightnessPopup);
+	connect(m_sunButton, &IconButton::clicked, this, [this]() {
+		if (m_sunClickTimer->isActive()) { // second click in time: a double click
+			m_sunClickTimer->stop();
+			m_controller->setBacklightOn(!m_backlightOn);
+		} else {
+			m_sunClickTimer->start();
+		}
+	});
+	m_sunButton->installEventFilter(this);
 	connect(m_sunButton, &IconButton::wheelSteps, this, [this](int steps) {
 		setBrightness(qBound(0, Settings::getDeviceBrightness() + steps * 5, 100));
 	});
@@ -122,10 +144,10 @@ QWidget * MainPanel::createTitleBar()
 	right->setSpacing(2);
 	right->addStretch(1);
 	auto * gear = new IconButton(Icon::Gear, 18, bar);
-	gear->setToolTip(tr("Classic settings"));
+	gear->setToolTip(tr("App & device"));
 	connect(gear, &IconButton::clicked, this, [this]() {
-		hide();
-		emit classicSettingsRequested();
+		// The gear toggles the "App & device" page; back to Home when it is open
+		showPage(m_pages->currentIndex() == AppTab ? HomeTab : AppTab);
 	});
 	auto * close = new IconButton(Icon::Close, 18, bar);
 	close->setToolTip(tr("Close"));
@@ -155,9 +177,9 @@ QWidget * MainPanel::createNavBar()
 	m_tabs = new QButtonGroup(this);
 	m_tabs->setExclusive(true);
 	const struct { Icon icon; QString tip; int page; } tabs[] = {
-		{ Icon::Puzzle, tr("Plugins"), PluginsPage },
-		{ Icon::Monitor, tr("Home"), HomePageIndex },
-		{ Icon::Sliders, tr("Settings"), SettingsPage },
+		{ Icon::Puzzle, tr("Plugins"), PluginsTab },
+		{ Icon::Monitor, tr("Home"), HomeTab },
+		{ Icon::Sliders, tr("Settings"), SettingsTab },
 	};
 	for (const auto & tab : tabs) {
 		auto * button = new NavTabButton(tab.icon, tab.tip, bar);
@@ -169,27 +191,19 @@ QWidget * MainPanel::createNavBar()
 	return bar;
 }
 
-QWidget * MainPanel::createPlaceholderPage(const QString & title, const QString & note)
-{
-	auto * page = new QWidget(m_pages);
-	auto * layout = new QVBoxLayout(page);
-	layout->setContentsMargins(ContentSideMargin, 36, ContentSideMargin, 24);
-	layout->setSpacing(14);
-	layout->addWidget(new SectionHeader(title, page));
-	auto * label = new QLabel(note, page);
-	label->setObjectName(QStringLiteral("hint"));
-	label->setWordWrap(true);
-	label->setAlignment(Qt::AlignHCenter);
-	layout->addWidget(label);
-	layout->addStretch(1);
-	return page;
-}
-
 void MainPanel::showPage(int page)
 {
+	if (page == AppTab)
+		m_appPage->updateFromSettings(); // refresh the device status
 	m_pages->setCurrentIndex(page);
-	if (QAbstractButton * button = m_tabs->button(page))
+	if (QAbstractButton * button = m_tabs->button(page)) {
 		button->setChecked(true);
+	} else if (QAbstractButton * checked = m_tabs->checkedButton()) {
+		// A page without a tab (App & device): no tab is highlighted
+		m_tabs->setExclusive(false);
+		checked->setChecked(false);
+		m_tabs->setExclusive(true);
+	}
 }
 
 void MainPanel::updateFromSettings()
@@ -198,13 +212,20 @@ void MainPanel::updateFromSettings()
 	m_profileButton->setFixedSize(m_profileButton->sizeHint());
 	const int brightness = Settings::getDeviceBrightness();
 	m_brightnessPopup->setValue(brightness);
-	m_sunButton->setToolTip(tr("Overall brightness: %1%").arg(brightness));
+	updateSunButton();
 	m_home->updateFromSettings();
 	m_grabBody->updateFromSettings();
 	m_moodLampBody->updateFromSettings();
 #ifdef SOUNDVIZ_SUPPORT
 	m_soundVizBody->updateFromSettings();
 #endif
+	m_settingsPage->updateFromSettings();
+	m_appPage->updateFromSettings();
+}
+
+void MainPanel::setPlugins(const QList<Plugin *> & plugins)
+{
+	m_pluginsPage->setPlugins(plugins);
 }
 
 #ifdef SOUNDVIZ_SUPPORT
@@ -218,6 +239,31 @@ void MainPanel::setSoundVizVisualizers(const QList<SoundManagerVisualizerInfo> &
 	m_soundVizBody->setVisualizers(visualizers, recommended);
 }
 #endif
+
+void MainPanel::setBacklightOn(bool on)
+{
+	m_backlightOn = on;
+	updateSunButton();
+}
+
+void MainPanel::updateSunButton()
+{
+	m_sunButton->setIconKind(m_backlightOn ? Icon::Sun : Icon::Moon);
+	m_sunButton->setIconColor(m_backlightOn ? sun() : QColor(0xa9, 0xb8, 0xd6));
+	m_sunButton->setToolTip(m_backlightOn
+		? tr("Brightness %1%\nDouble-click to turn the lights off").arg(Settings::getDeviceBrightness())
+		: tr("Lights off (brightness %1%)\nDouble-click to turn them on").arg(Settings::getDeviceBrightness()));
+	if (m_sunButton->underMouse() && QToolTip::isVisible())
+		QToolTip::showText(m_sunButton->mapToGlobal(QPoint(0, m_sunButton->height() + 4)), m_sunButton->toolTip(), m_sunButton);
+}
+
+bool MainPanel::eventFilter(QObject * watched, QEvent * event)
+{
+	// Show the level as soon as the pointer is on the sun, not after the usual delay
+	if (watched == m_sunButton && event->type() == QEvent::Enter)
+		QToolTip::showText(m_sunButton->mapToGlobal(QPoint(0, m_sunButton->height() + 4)), m_sunButton->toolTip(), m_sunButton);
+	return QWidget::eventFilter(watched, event);
+}
 
 void MainPanel::setBrightness(int value)
 {

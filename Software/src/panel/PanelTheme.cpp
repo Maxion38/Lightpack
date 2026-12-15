@@ -83,6 +83,17 @@ void paintIcon(QPainter & painter, Icon icon, const QRectF & rect, const QColor 
 		}
 		break;
 	}
+	case Icon::Moon: {
+		// Crescent: a disc with an offset disc cut out
+		QPainterPath disc;
+		disc.addEllipse(QPointF(12, 12), 8, 8);
+		QPainterPath bite;
+		bite.addEllipse(QPointF(16.5, 8.5), 6.8, 6.8);
+		painter.setPen(Qt::NoPen);
+		painter.setBrush(color);
+		painter.drawPath(disc.subtracted(bite));
+		break;
+	}
 	case Icon::ChevronDown:
 		painter.drawPolyline(QPolygonF({ QPointF(7, 10), QPointF(12, 15), QPointF(17, 10) }));
 		break;

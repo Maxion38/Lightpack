@@ -55,6 +55,7 @@ class IconButton : public QAbstractButton
 public:
 	IconButton(PanelTheme::Icon icon, int iconSize, QWidget * parent = nullptr);
 	void setIconColor(const QColor & color) { m_color = color; update(); }
+	void setIconKind(PanelTheme::Icon icon) { m_icon = icon; update(); }
 	QSize sizeHint() const override;
 protected:
 	void paintEvent(QPaintEvent * event) override;

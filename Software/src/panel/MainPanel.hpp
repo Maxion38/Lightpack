@@ -16,11 +16,17 @@
 #endif
 
 class QButtonGroup;
+class Plugin;
 class QStackedWidget;
+class QTimer;
 
 namespace Panel
 {
+class AppPage;
 class BrightnessPopup;
+class PanelController;
+class PluginsPage;
+class SettingsPage;
 class HomePage;
 class IconButton;
 class MoodLampBody;
@@ -33,9 +39,9 @@ class MainPanel : public QWidget
 {
 	Q_OBJECT
 public:
-	enum Page { PluginsPage = 0, HomePageIndex = 1, SettingsPage = 2 };
+	enum Page { PluginsTab = 0, HomeTab = 1, SettingsTab = 2, AppTab = 3 };
 
-	explicit MainPanel(QWidget * parent = nullptr);
+	explicit MainPanel(PanelController * controller, QWidget * parent = nullptr);
 
 	HomePage * homePage() const { return m_home; }
 
@@ -45,6 +51,8 @@ public slots:
 	void showNear(const QRect & trayIconGeometry);
 	void showPage(int page);
 	void updateFromSettings();
+	void setPlugins(const QList<Plugin *> & plugins);
+	void setBacklightOn(bool on);
 #ifdef SOUNDVIZ_SUPPORT
 	void setSoundVizDevices(const QList<SoundManagerDeviceInfo> & devices, int recommended);
 	void setSoundVizVisualizers(const QList<SoundManagerVisualizerInfo> & visualizers, int recommended);
@@ -62,14 +70,15 @@ protected:
 	void changeEvent(QEvent * event) override;
 	void keyPressEvent(QKeyEvent * event) override;
 	void hideEvent(QHideEvent * event) override;
+	bool eventFilter(QObject * watched, QEvent * event) override;
 
 private:
 	QWidget * createTitleBar();
 	QWidget * createNavBar();
-	QWidget * createPlaceholderPage(const QString & title, const QString & note);
 	void showProfileMenu();
 	void showBrightnessPopup();
 	void setBrightness(int value);
+	void updateSunButton();
 	void hideIfAppInactive();
 	QRect innerRect() const;
 
@@ -82,7 +91,13 @@ private:
 	MoodLampBody * m_moodLampBody = nullptr;
 	SoundVizBody * m_soundVizBody = nullptr;
 	QButtonGroup * m_tabs = nullptr;
+	PanelController * m_controller = nullptr;
+	PluginsPage * m_pluginsPage = nullptr;
+	SettingsPage * m_settingsPage = nullptr;
+	AppPage * m_appPage = nullptr;
 	QElapsedTimer m_sinceAutoHide;
+	QTimer * m_sunClickTimer = nullptr;
+	bool m_backlightOn = true;
 };
 
 }

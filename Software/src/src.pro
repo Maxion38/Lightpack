@@ -307,6 +307,7 @@ SOURCES += \
     panel/HomePage.cpp \
     panel/ModeBodies.cpp \
     panel/MainPanel.cpp \
+    panel/Pages.cpp \
     ambiance/AmbianceEffects.cpp \
     UpdatesProcessor.cpp \
     LightpackCommandLineParser.cpp
@@ -372,6 +373,8 @@ HEADERS += \
     panel/HomePage.hpp \
     panel/ModeBodies.hpp \
     panel/MainPanel.hpp \
+    panel/Pages.hpp \
+    panel/PanelController.hpp \
     ambiance/AmbianceEffects.hpp \
     UpdatesProcessor.hpp \
     LightpackCommandLineParser.hpp \
