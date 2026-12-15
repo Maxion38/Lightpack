@@ -33,7 +33,6 @@
 #include <QSet>
 #include <QRgb>
 #include <QTime>
-#include "SettingsWindow.hpp"
 #include "LightpackPluginInterface.hpp"
 #include "ApiServerSetColorTask.hpp"
 #include "debug.h"

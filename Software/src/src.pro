@@ -274,7 +274,6 @@ SOURCES += \
     LedDeviceDrgb.cpp \
     LedDeviceDnrgb.cpp \
     LedDeviceWarls.cpp \
-    ColorButton.cpp \
     ApiServer.cpp \
     ApiServerSetColorTask.cpp \
     MoodLampManager.cpp \
@@ -341,7 +340,6 @@ HEADERS += \
     LedDeviceDnrgb.hpp \
     LedDeviceWarls.hpp \
     LedDeviceVirtual.hpp \
-    ColorButton.hpp \
     ../common/defs.h \
     enums.hpp         ApiServer.hpp     ApiServerSetColorTask.hpp \
     hidapi/hidapi.h \
@@ -418,8 +416,7 @@ unix:!macx {
     }
 }
 
-FORMS += SettingsWindow.ui \
-    GrabWidget.ui \
+FORMS += GrabWidget.ui \
     GrabConfigWidget.ui \
     wizard/ZonePlacementPage.ui \
     wizard/Wizard.ui \

@@ -47,6 +47,8 @@
 #include <cstdint>
 #include <cstdlib>
 #include <stdio.h>
+#include <QMessageBox>
+#include <QSystemTrayIcon>
 #include <iostream>
 
 using namespace std;
@@ -176,25 +178,16 @@ void LightpackApplication::initializeAll()
 		runWizardLoop(false);
 	}
 
-	m_isSettingsWindowActive = false;
-
 	if (!m_noGui)
 	{
-		bool trayAvailable = checkSystemTrayAvailability();
+		checkSystemTrayAvailability();
 
 		m_settingsWindow = new SettingsWindow();
-		if (trayAvailable) {
-			m_settingsWindow->setVisible(false); /* Load to tray */
-			m_settingsWindow->createTrayIcon();
-		}
-		else
-			m_settingsWindow->setVisible(true);
+		m_settingsWindow->createTrayIcon();
 		m_settingsWindow->connectSignalsSlots();
 		connect(this, &LightpackApplication::postInitialization, m_settingsWindow, &SettingsWindow::onPostInit);
-//		m_settingsWindow->profileSwitch(Settings::getCurrentProfileName());
 		// Process messages from another instances in SettingsWindow
 		connect(this, &LightpackApplication::messageReceived, m_settingsWindow, &SettingsWindow::processMessage);
-		connect(this, &LightpackApplication::focusChanged, this, &LightpackApplication::onFocusChanged);
 	} else
 		connect(this, &LightpackApplication::messageReceived, this, &LightpackApplication::processMessageWithNoGui);
 
@@ -287,8 +280,6 @@ void LightpackApplication::setBacklightChanged(Lightpack::Mode mode)
 {
 	DEBUG_LOW_LEVEL << Q_FUNC_INFO << mode;
 	Settings::setLightpackMode(mode);
-	if (!m_noGui && m_settingsWindow)
-		m_settingsWindow->setModeChanged(mode);
 
 	// In ApiPersist mode, we keep the colors left behind by API until the Backlight is restarted by some action
 	if (m_deviceLockStatus == DeviceLocked::ApiPersist) {
@@ -388,21 +379,6 @@ void LightpackApplication::startBacklight()
 	default:
 		qWarning() << Q_FUNC_INFO << "status contains crap =" << m_backlightStatus;
 		break;
-	}
-}
-void LightpackApplication::onFocusChanged(QWidget *old, QWidget *now)
-{
-	Q_UNUSED(now);
-	Q_UNUSED(old);
-	DEBUG_LOW_LEVEL << Q_FUNC_INFO << (this->activeWindow() != NULL ? this->activeWindow()->metaObject()->className() : "null");
-	if(!m_isSettingsWindowActive && (this->activeWindow() == m_settingsWindow)) {
-		m_settingsWindow->onFocus();
-		m_isSettingsWindowActive = true;
-	} else {
-		if(m_isSettingsWindowActive && (this->activeWindow() == NULL)) {
-			m_settingsWindow->onBlur();
-			m_isSettingsWindowActive = false;
-		}
 	}
 }
 
@@ -731,7 +707,6 @@ void LightpackApplication::startLedDeviceManager()
 //	connect(settings(), &Settings::connectedDeviceChanged, this, &LightpackApplication::handleConnectedDeviceChange, Qt::DirectConnection);
 //	connect(settings(), &Settings::adalightSerialPortNameChanged,				m_ledDeviceManager, &LedDeviceManager::recreateLedDevice, Qt::DirectConnection);
 //	connect(settings(), &Settings::adalightSerialPortBaudRateChanged,			m_ledDeviceManager, &LedDeviceManager::recreateLedDevice, Qt::DirectConnection);
-//	connect(m_settingsWindow, &SettingsWindow::updateLedsColors,			m_ledDeviceManager, &LedDeviceManager::setColors, Qt::QueuedConnection);
 	m_pluginInterface = new LightpackPluginInterface(NULL);
 
 	connect(m_pluginInterface, &LightpackPluginInterface::updateDeviceLockStatus, this, &LightpackApplication::setDeviceLockViaAPI);
@@ -747,7 +722,6 @@ void LightpackApplication::startLedDeviceManager()
 
 	if (!m_noGui)
 	{
-		connect(m_pluginInterface, &LightpackPluginInterface::updateLedsColors,	m_settingsWindow, &SettingsWindow::updateVirtualLedsColors);
 		connect(m_pluginInterface, &LightpackPluginInterface::updateDeviceLockStatus, m_settingsWindow, &SettingsWindow::setDeviceLockViaAPI);
 		connect(m_pluginInterface, &LightpackPluginInterface::updateProfile,						m_settingsWindow, &SettingsWindow::profileSwitch);
 		connect(m_pluginInterface, &LightpackPluginInterface::updateStatus,				m_settingsWindow, &SettingsWindow::setBacklightStatus);
@@ -772,17 +746,19 @@ void LightpackApplication::startLedDeviceManager()
 	connect(settings(), &Settings::ledCoefRedChanged,			m_ledDeviceManager, &LedDeviceManager::updateWBAdjustments,				Qt::QueuedConnection);
 	connect(settings(), &Settings::ledCoefGreenChanged,		m_ledDeviceManager, &LedDeviceManager::updateWBAdjustments,				Qt::QueuedConnection);
 	connect(settings(), &Settings::ledEnabledChanged,			m_ledDeviceManager, &LedDeviceManager::updateLedEnabled,					Qt::QueuedConnection);
-	connect(settings(), &Settings::currentProfileInited,		m_ledDeviceManager, &LedDeviceManager::updateLedEnabled,					Qt::QueuedConnection);
+	// A profile was loaded, undone or reset: nothing else tells the device its values
+	connect(settings(), &Settings::currentProfileInited,		m_ledDeviceManager, &LedDeviceManager::settingsProfileChanged,			Qt::QueuedConnection);
+	connect(this, &LightpackApplication::postInitialization,	m_ledDeviceManager, &LedDeviceManager::settingsProfileChanged,			Qt::QueuedConnection);
+	connect(settings(), &Settings::currentProfileInited,		m_pluginInterface, &LightpackPluginInterface::settingsProfileChanged,	Qt::QueuedConnection);
+	connect(this, &LightpackApplication::postInitialization,	m_pluginInterface, &LightpackPluginInterface::settingsProfileChanged,	Qt::QueuedConnection);
 
 
 	if (!m_noGui)
 	{
 		connect(m_settingsWindow, &SettingsWindow::requestFirmwareVersion,			m_ledDeviceManager, &LedDeviceManager::requestFirmwareVersion,							Qt::QueuedConnection);
-		connect(m_settingsWindow, &SettingsWindow::switchOnLeds,					m_ledDeviceManager, &LedDeviceManager::switchOnLeds,									Qt::QueuedConnection);
 		connect(m_ledDeviceManager, &LedDeviceManager::openDeviceSuccess,		m_settingsWindow, &SettingsWindow::ledDeviceOpenSuccess,						Qt::QueuedConnection);
 		connect(m_ledDeviceManager, &LedDeviceManager::ioDeviceSuccess,			m_settingsWindow, &SettingsWindow::ledDeviceCallSuccess,						Qt::QueuedConnection);
 		connect(m_ledDeviceManager, &LedDeviceManager::firmwareVersion,		m_settingsWindow, &SettingsWindow::ledDeviceFirmwareVersionResult,			Qt::QueuedConnection);
-		connect(m_ledDeviceManager, &LedDeviceManager::firmwareVersionUnofficial, m_settingsWindow, &SettingsWindow::ledDeviceFirmwareVersionUnofficialResult,	Qt::QueuedConnection);
 		connect(m_ledDeviceManager, &LedDeviceManager::setColors_VirtualDeviceCallback, m_settingsWindow, &SettingsWindow::updateVirtualLedsColors, Qt::QueuedConnection);
 	}
 	m_ledDeviceManager->moveToThread(m_ledDeviceManagerThread);
@@ -902,9 +878,6 @@ void LightpackApplication::initGrabManager()
 			connect(m_soundManager, &SoundManagerBase::visualizerList, m_settingsWindow, &SettingsWindow::updateAvailableSoundVizVisualizers);
 		}
 #endif
-
-		connect(m_settingsWindow, &SettingsWindow::requestMoodLampLamps, m_moodlampManager, &MoodLampManager::requestLampList);
-		connect(m_moodlampManager, &MoodLampManager::lampList, m_settingsWindow, &SettingsWindow::updateAvailableMoodLampLamps);
 	}
 
 	connect(m_grabManager, &GrabManager::ambilightTimeOfUpdatingColors, m_pluginInterface, &LightpackPluginInterface::refreshAmbilightEvaluated);

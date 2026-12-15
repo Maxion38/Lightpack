@@ -67,7 +67,6 @@ AboutDialog::AboutDialog(const QString & firmware, QWidget * parent)
 	versionLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
 	layout->addWidget(versionLabel);
 
-	// Same terms as the classic About tab
 	QString license = tr("This program is distributed \"as is\". Its source code is under the %1. "
 		"No warranty of any kind is expressed or implied. The authors will not be liable for data loss, damages, "
 		"loss of profits or any other kind of loss while using or misusing this software. All content, such as icons, "

@@ -229,7 +229,7 @@ ScreenGrabbingBody::ScreenGrabbingBody(QWidget * parent)
 		Settings::setGrabSlowdown(ms);
 		setResponsivenessItems(ms);
 	});
-	// The two kinds of color correction exclude each other, as in the classic window
+	// The two kinds of color correction exclude each other
 	connect(m_followScreenFilters, &ToggleSwitch::toggled, this, [this](bool on) {
 		if (m_updating) return;
 		Settings::setGrabApplyBlueLightReductionEnabled(on);

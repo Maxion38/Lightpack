@@ -369,6 +369,35 @@ void LedDeviceManager::updateLedEnabled()
 	enqueueOrSendCommand(LedDeviceCommands::UpdateLedEnabled);
 }
 
+void LedDeviceManager::settingsProfileChanged()
+{
+	using namespace SettingsScope;
+	DEBUG_LOW_LEVEL << Q_FUNC_INFO;
+
+	if (m_savedUsbPowerLedDisabled != Settings::isDeviceUsbPowerLedDisabled())
+		setUsbPowerLedDisabled(Settings::isDeviceUsbPowerLedDisabled());
+	if (m_savedRefreshDelay != Settings::getDeviceRefreshDelay())
+		setRefreshDelay(Settings::getDeviceRefreshDelay());
+	if (m_savedColorDepth != Settings::getDeviceColorDepth())
+		setColorDepth(Settings::getDeviceColorDepth());
+	if (m_savedSmoothSlowdown != Settings::getDeviceSmooth())
+		setSmoothSlowdown(Settings::getDeviceSmooth());
+	if (m_savedGamma != Settings::getDeviceGamma())
+		setGamma(Settings::getDeviceGamma());
+	if (m_savedBrightness != Settings::getDeviceBrightness())
+		setBrightness(Settings::getDeviceBrightness());
+	if (m_savedBrightnessCap != Settings::getDeviceBrightnessCap())
+		setBrightnessCap(Settings::getDeviceBrightnessCap());
+	if (m_savedLuminosityThreshold != Settings::getLuminosityThreshold())
+		setLuminosityThreshold(Settings::getLuminosityThreshold());
+	if (m_savedIsMinimumLuminosityEnabled != Settings::isMinimumLuminosityEnabled())
+		setMinimumLuminosityEnabled(Settings::isMinimumLuminosityEnabled());
+	if (m_savedDitheringEnabled != Settings::isDeviceDitheringEnabled())
+		setDitheringEnabled(Settings::isDeviceDitheringEnabled());
+	updateWBAdjustments();
+	updateLedEnabled();
+}
+
 void LedDeviceManager::ledDeviceCommandCompleted(bool ok)
 {
 	DEBUG_HIGH_LEVEL << Q_FUNC_INFO << ok;

@@ -358,6 +358,8 @@ void GrabManager::settingsProfileChanged(const QString &profileName)
 	m_isApplyColorTemperature = Settings::isGrabApplyColorTemperatureEnabled();
 	m_colorTemperature = Settings::getGrabColorTemperature();
 	m_gamma = Settings::getGrabGamma();
+	if (m_grabber)
+		m_grabber->setGrabInterval(Settings::getGrabSlowdown());
 
 	setNumberOfLeds(Settings::getNumberOfLeds(Settings::getConnectedDevice()));
 }

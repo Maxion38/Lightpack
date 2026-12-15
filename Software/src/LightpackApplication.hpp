@@ -26,6 +26,8 @@
 
 #pragma once
 
+#include "GrabManager.hpp"
+#include "MoodLampManager.hpp"
 #include "SettingsWindow.hpp"
 #include "LedDeviceManager.hpp"
 #include "ambiance/AmbianceManager.hpp"
@@ -87,7 +89,6 @@ private slots:
 	void showLedWidgets(bool visible);
 	void setColoredLedWidget(bool colored);
 //	void handleConnectedDeviceChange(const SupportedDevices::DeviceType);
-	void onFocusChanged(QWidget *, QWidget *);
 	void quitFromWizard(int result);
 	void onSessionChange(SystemSession::Status change);
 #ifndef QT_NO_SESSIONMANAGER
@@ -134,7 +135,6 @@ private:
 	bool m_isDebugLevelObtainedFromCmdArgs;
 	bool m_noGui;
 	DeviceLocked::DeviceLockStatus m_deviceLockStatus;
-	bool m_isSettingsWindowActive;
 	Backlight::Status m_backlightStatus;
 
 	typedef std::vector<QSharedPointer<QAbstractNativeEventFilter> > EventFilters;

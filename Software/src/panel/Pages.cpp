@@ -19,6 +19,7 @@
 #include <QUrl>
 #include <QUuid>
 #include <QVBoxLayout>
+#include <QtMath>
 
 #include "Plugin.hpp"
 #include "Settings.hpp"
@@ -413,6 +414,8 @@ void PluginsPage::moveCard(PluginCard * card, int globalY)
 
 namespace
 {
+	const int VirtualLedColumns = 20;
+
 	QLineEdit * makeLineEdit(QWidget * parent)
 	{
 		auto * edit = new QLineEdit(parent);
@@ -435,6 +438,47 @@ namespace
 		label->setVisible(false);
 		return label;
 	}
+}
+
+VirtualLedsView::VirtualLedsView(QWidget * parent) : QWidget(parent)
+{
+}
+
+void VirtualLedsView::setColors(const QList<QRgb> & colors)
+{
+	const bool isResized = colors.size() != m_colors.size();
+	m_colors = colors;
+	if (isResized)
+		updateHeight();
+	update();
+}
+
+void VirtualLedsView::resizeEvent(QResizeEvent *)
+{
+	updateHeight();
+}
+
+void VirtualLedsView::updateHeight()
+{
+	const int rows = (int(m_colors.size()) + VirtualLedColumns - 1) / VirtualLedColumns;
+	setFixedHeight(qCeil(rows * qreal(width()) / VirtualLedColumns));
+}
+
+void VirtualLedsView::paintEvent(QPaintEvent *)
+{
+	QPainter p(this);
+	p.setRenderHint(QPainter::Antialiasing);
+	p.setPen(Qt::NoPen);
+	const qreal cell = qreal(width()) / VirtualLedColumns;
+	for (int i = 0; i < m_colors.size(); ++i) {
+		p.setBrush(QColor(m_colors[i]));
+		p.drawRoundedRect(QRectF((i % VirtualLedColumns) * cell + 1, (i / VirtualLedColumns) * cell + 1, cell - 2, cell - 2), 2, 2);
+	}
+}
+
+void AppPage::setVirtualLedColors(const QList<QRgb> & colors)
+{
+	m_virtualLeds->setColors(colors);
 }
 
 AppPage::AppPage(PanelController * controller, QWidget * parent)
@@ -461,6 +505,8 @@ AppPage::AppPage(PanelController * controller, QWidget * parent)
 	m_controlledBy = new QLabel(this);
 	m_controlledBy->setObjectName(QStringLiteral("hint"));
 	addRow(layout, tr("Controlled by"), m_controlledBy);
+	m_virtualLeds = new VirtualLedsView(this);
+	layout->addWidget(m_virtualLeds);
 	auto * wizard = makeButton(tr("Run setup wizard"), this);
 	layout->addWidget(wizard, 0, Qt::AlignLeft);
 	layout->addWidget(makeHint(tr("Choose the device, its port, and where each LED sits. Prismatik restarts into the wizard."), this));
@@ -559,15 +605,9 @@ AppPage::AppPage(PanelController * controller, QWidget * parent)
 	creditsDot->setObjectName(QStringLiteral("hint"));
 	auto * project = new LinkButton(tr("Project page"), this);
 	project->setFixedSize(project->sizeHint());
-	auto * dot = new QLabel(QStringLiteral("·"), this);
-	dot->setObjectName(QStringLiteral("hint"));
-	auto * classic = new LinkButton(tr("Classic window"), this);
-	classic->setFixedSize(classic->sizeHint());
 	aboutLinks->addWidget(credits);
 	aboutLinks->addWidget(creditsDot);
 	aboutLinks->addWidget(project);
-	aboutLinks->addWidget(dot);
-	aboutLinks->addWidget(classic);
 	aboutLinks->addStretch(1);
 	layout->addLayout(aboutLinks);
 	layout->addStretch(1);
@@ -648,7 +688,6 @@ AppPage::AppPage(PanelController * controller, QWidget * parent)
 	connect(project, &LinkButton::clicked, this, []() {
 		QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/psieg/Lightpack")));
 	});
-	connect(classic, &LinkButton::clicked, this, [this]() { m_controller->showClassicSettings(); });
 
 	updateFromSettings();
 }
@@ -677,6 +716,7 @@ void AppPage::updateFromSettings()
 	m_updating = true;
 	m_deviceName->setText(tr("%1 · %n LEDs", nullptr, Settings::getNumberOfLeds(Settings::getConnectedDevice()))
 						  .arg(Settings::getConnectedDeviceName()));
+	m_virtualLeds->setVisible(Settings::getConnectedDevice() == SupportedDevices::DeviceTypeVirtual);
 	m_profileName->setText(Settings::getCurrentProfileName());
 	m_deleteProfile->setEnabled(Settings::findAllProfiles().size() > 1);
 	m_api->setChecked(Settings::isApiEnabled());

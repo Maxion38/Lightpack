@@ -183,6 +183,20 @@ void LightpackPluginInterface::updateSmoothCache(int value)
 	m_smooth = value;
 }
 
+void LightpackPluginInterface::settingsProfileChanged()
+{
+	DEBUG_MID_LEVEL << Q_FUNC_INFO;
+	using namespace SettingsScope;
+	m_gamma = Settings::getDeviceGamma();
+	m_brightness = Settings::getDeviceBrightness();
+	m_smooth = Settings::getDeviceSmooth();
+#ifdef SOUNDVIZ_SUPPORT
+	m_soundVizMin = Settings::getSoundVisualizerMinColor();
+	m_soundVizMax = Settings::getSoundVisualizerMaxColor();
+	m_soundVizLiquid = Settings::isSoundVisualizerLiquidMode();
+#endif
+}
+
 #ifdef SOUNDVIZ_SUPPORT
 void LightpackPluginInterface::updateSoundVizMinColorCache(QColor color)
 {
@@ -590,7 +604,7 @@ int LightpackPluginInterface::GetStatus()
 
 		emit requestBacklightStatus();
 
-		// Wait signal from SettingsWindow with status of backlight
+		// Wait signal from LightpackApplication with status of backlight
 		// or if timeout -- result will be unknown
 		m_timer.restart();
 		while (m_isRequestBacklightStatusDone == false && m_timer.hasExpired(SignalWaitTimeoutMs) == false)

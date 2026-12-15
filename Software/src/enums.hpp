@@ -130,36 +130,6 @@ enum Protocol
 };
 }
 
-// Configure SettingsWindow Device tab for suitable device options
-namespace DeviceTab
-{
-
-/*!
-\deprecated unused with new GUI
-*/
-enum Options
-{
-	NumberOfLeds	= (1 << 0),
-	Brightness		= (1 << 1),
-	Gamma			= (1 << 2),
-
-	RefreshDelay	= (1 << 3),
-	ColorDepth		= (1 << 4),
-	SmoothSlowdown	= (1 << 5),
-	SerialPort		= (1 << 6), /* serial port name and baud rate */
-	VirtualLeds		= (1 << 7),
-	ColorSequence	= (1 << 8),
-
-	Default			= NumberOfLeds | Brightness | Gamma,
-
-	Adalight		= Default | SerialPort | ColorSequence,
-	Ardulight		= Default | SerialPort | ColorSequence,
-	AlienFx			= Default,
-	Lightpack		= Default | SmoothSlowdown | RefreshDelay | ColorDepth,
-	Virtual			= Default | VirtualLeds
-};
-}
-
 // Using in commands queue of LedDeviceManager
 namespace LedDeviceCommands
 {

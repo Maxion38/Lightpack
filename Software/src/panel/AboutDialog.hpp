@@ -1,7 +1,7 @@
 /*
  * AboutDialog.hpp
  *
- * Version, license and credits (the classic window's About tab).
+ * Version, license and credits.
  */
 
 #pragma once

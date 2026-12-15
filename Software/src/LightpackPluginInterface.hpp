@@ -114,6 +114,7 @@ public slots:
 	void updateSoundVizMaxColorCache(QColor color);
 	void updateSoundVizLiquidCache(bool value);
 #endif
+	void settingsProfileChanged(); // refreshes all of them
 	void updatePlugin(const QList<Plugin*>& plugins);
 
 private slots:

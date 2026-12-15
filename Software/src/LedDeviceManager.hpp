@@ -111,6 +111,7 @@ public slots:
 	void requestFirmwareVersion();
 	void updateWBAdjustments();
 	void updateLedEnabled();
+	void settingsProfileChanged(); // sends what differs from the last values
 	void updateDeviceSettings();
 	void onSessionChange(SystemSession::Status status);
 

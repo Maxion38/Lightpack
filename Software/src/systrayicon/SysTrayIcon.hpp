@@ -48,7 +48,6 @@ public:
 	enum Message
 	{
 		MessageUpdateFirmware,
-		MessageAnotherInstance,
 		MessageGeneric,
 		MessageNoAction
 	};
@@ -83,7 +82,6 @@ signals:
 	void backlightOn();
 	void backlightOff();
 	void openPanel(const QRect & trayIconGeometry);
-	void toggleSettings();
 	void togglePanel(const QRect & trayIconGeometry);
 	void quit();
 

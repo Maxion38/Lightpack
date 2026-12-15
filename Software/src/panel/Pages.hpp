@@ -8,6 +8,7 @@
 
 #include <QList>
 #include <QPointer>
+#include <QRgb>
 
 #include "ModeBodies.hpp"
 
@@ -93,6 +94,21 @@ private:
 
 // ------------------------------------------------------------- App & device
 
+// The colors sent to the "Virtual" test device
+class VirtualLedsView : public QWidget
+{
+	Q_OBJECT
+public:
+	explicit VirtualLedsView(QWidget * parent = nullptr);
+	void setColors(const QList<QRgb> & colors);
+protected:
+	void paintEvent(QPaintEvent * event) override;
+	void resizeEvent(QResizeEvent * event) override;
+private:
+	void updateHeight();
+	QList<QRgb> m_colors;
+};
+
 class AppPage : public ModeBody
 {
 	Q_OBJECT
@@ -101,6 +117,7 @@ public:
 public slots:
 	void updateFromSettings() override;
 	void updateStatus();
+	void setVirtualLedColors(const QList<QRgb> & colors);
 private:
 	bool confirm(const QString & question, const QString & action);
 	PanelController * m_controller;
@@ -109,6 +126,7 @@ private:
 	QLabel * m_fps;
 	QLabel * m_fpsWarning;
 	QLabel * m_controlledBy;
+	VirtualLedsView * m_virtualLeds;
 	QLineEdit * m_profileName;
 	QPushButton * m_deleteProfile;
 	ToggleSwitch * m_api;

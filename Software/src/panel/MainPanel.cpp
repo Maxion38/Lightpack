@@ -15,6 +15,7 @@
 #include <QPainterPath>
 #include <QScreen>
 #include <QStackedWidget>
+#include <QSystemTrayIcon>
 #include <QTimer>
 #include <QVBoxLayout>
 
@@ -402,7 +403,8 @@ void MainPanel::hideIfAppInactive()
 {
 	// Like the Windows flyouts, clicking in another application closes the
 	// panel. Our own windows (color picker, LED zones, menus) keep it open.
-	if (!isVisible() || QApplication::activeWindow() || QApplication::activePopupWidget()
+	if (!isVisible() || !QSystemTrayIcon::isSystemTrayAvailable() // could not be opened again
+			|| QApplication::activeWindow() || QApplication::activePopupWidget()
 			|| QApplication::activeModalWidget())
 		return;
 	hide();
@@ -417,9 +419,22 @@ void MainPanel::hideEvent(QHideEvent * event)
 	QWidget::hideEvent(event);
 }
 
+void MainPanel::closeEvent(QCloseEvent * event)
+{
+	QWidget::closeEvent(event);
+	// Without a tray icon, closing the panel (Alt+F4) is the way to quit
+	if (!QSystemTrayIcon::isSystemTrayAvailable())
+		emit quitRequested();
+}
+
+void MainPanel::setVirtualLedColors(const QList<QRgb> & colors)
+{
+	m_appPage->setVirtualLedColors(colors);
+}
+
 void MainPanel::keyPressEvent(QKeyEvent * event)
 {
-	if (event->key() == Qt::Key_Escape) {
+	if (event->key() == Qt::Key_Escape && QSystemTrayIcon::isSystemTrayAvailable()) {
 		hide();
 		return;
 	}

@@ -3,7 +3,7 @@
  *
  * The compact panel that opens above the tray icon: title bar (brightness,
  * profile, gear, close), a page area and three tabs (Plugins, Home, Settings).
- * It reads and writes everything through Settings, like the classic window.
+ * It reads and writes everything through Settings.
  */
 
 #pragma once
@@ -55,6 +55,7 @@ public slots:
 	void setPlugins(const QList<Plugin *> & plugins);
 	void setBacklightOn(bool on);
 	void applyTheme(); // after PanelTheme::setLight()
+	void setVirtualLedColors(const QList<QRgb> & colors);
 	void updateStatus(); // frame rate, who controls the LEDs, API errors
 #ifdef SOUNDVIZ_SUPPORT
 	void setSoundVizDevices(const QList<SoundManagerDeviceInfo> & devices, int recommended);
@@ -63,7 +64,7 @@ public slots:
 
 signals:
 	void profileSwitchRequested(const QString & profileName);
-	void classicSettingsRequested();
+	void quitRequested();
 	void ledZonesRequested(bool visible);
 	void ledZonesWhiteRequested(bool white);
 	void soundVizListsRequested();
@@ -73,6 +74,7 @@ protected:
 	void changeEvent(QEvent * event) override;
 	void keyPressEvent(QKeyEvent * event) override;
 	void hideEvent(QHideEvent * event) override;
+	void closeEvent(QCloseEvent * event) override;
 	bool eventFilter(QObject * watched, QEvent * event) override;
 
 private:

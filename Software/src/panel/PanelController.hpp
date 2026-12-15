@@ -2,8 +2,7 @@
  * PanelController.hpp
  *
  * Actions the panel cannot do through Settings alone (profiles, plugins,
- * language, wizard...). SettingsWindow implements it, so the panel and the
- * classic window always agree.
+ * language, wizard...). SettingsWindow implements it.
  */
 
 #pragma once
@@ -48,7 +47,6 @@ public:
 	virtual bool isDeviceResponding() const = 0;
 	virtual QString deviceFirmware() const = 0;             // empty unless it is a Lightpack
 	virtual void runSetupWizard() = 0;
-	virtual void showClassicSettings() = 0;
 
 	// Lights on/off (the tray's "Turn on/off")
 	virtual bool isBacklightOn() const = 0;

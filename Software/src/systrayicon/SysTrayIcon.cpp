@@ -93,9 +93,6 @@ void SysTrayIcon::showMessage(const Message msg)
 {
 	switch (msg)
 	{
-		case SysTrayIcon::MessageAnotherInstance:
-			_qsystray->showMessage(tr("Prismatik"), tr("Application already running"));
-			break;
 		case SysTrayIcon::MessageUpdateFirmware:
 			_qsystray->showMessage(tr("Lightpack firmware update"), tr("Click on this message to open lightpack downloads page"));
 			break;
@@ -309,10 +306,6 @@ void SysTrayIcon::onTrayIcon_Activated(QSystemTrayIcon::ActivationReason reason)
 					qWarning() << Q_FUNC_INFO << "_status = " << _status;
 					break;
 			}
-			break;
-
-		case QSystemTrayIcon::MiddleClick:
-			emit toggleSettings();
 			break;
 
 			//	#	ifdef Q_OS_WIN
