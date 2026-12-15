@@ -11,6 +11,7 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.dont_write_bytecode = True  # keep __pycache__ out of the repository
 sys.path.insert(0, HERE)
 import effects_reference as fx  # noqa: E402
 
