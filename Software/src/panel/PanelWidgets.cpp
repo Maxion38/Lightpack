@@ -328,7 +328,7 @@ TextDropButton::TextDropButton(QWidget * parent)
 
 QSize TextDropButton::sizeHint() const
 {
-	return QSize(fontMetrics().horizontalAdvance(text()) + 34, 28);
+	return QSize(fontMetrics().horizontalAdvance(text()) + 31, 28);
 }
 
 void TextDropButton::paintEvent(QPaintEvent *)
@@ -343,8 +343,8 @@ void TextDropButton::paintEvent(QPaintEvent *)
 	const QColor color = m_hovered ? PanelTheme::text() : textSecondary();
 	p.setPen(color);
 	const int textWidth = fontMetrics().horizontalAdvance(text());
-	p.drawText(QRect(8, 0, textWidth + 2, height()), Qt::AlignVCenter | Qt::AlignLeft, text());
-	paintIcon(p, Icon::ChevronDown, QRectF(8 + textWidth + 6, (height() - 14) / 2.0 + 1, 14, 14), color);
+	p.drawText(QRect(5, 0, textWidth + 2, height()), Qt::AlignVCenter | Qt::AlignLeft, text());
+	paintIcon(p, Icon::ChevronDown, QRectF(5 + textWidth + 6, (height() - 14) / 2.0 + 1, 14, 14), color);
 }
 
 void TextDropButton::enterEvent(QEnterEvent * event)

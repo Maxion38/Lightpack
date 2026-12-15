@@ -140,11 +140,15 @@ QWidget * MainPanel::createTitleBar()
 	connect(m_profileButton, &TextDropButton::clicked, this, &MainPanel::showProfileMenu);
 	left->addWidget(m_sunButton);
 	m_undoButton = new IconButton(Icon::Undo, 15, bar);
+	m_undoButton->setFixedSize(20, 26); // narrow, to sit close to the name
 	m_undoButton->setIconColor(textSecondary()); // like the profile's name and chevron
 	m_undoButton->setVisible(false);
 	connect(m_undoButton, &IconButton::clicked, this, []() { Settings::undoCurrentProfileChanges(); });
-	left->addWidget(m_undoButton);
-	left->addWidget(m_profileButton);
+	auto * profile = new QHBoxLayout();
+	profile->setSpacing(0);
+	profile->addWidget(m_undoButton);
+	profile->addWidget(m_profileButton);
+	left->addLayout(profile);
 	left->addStretch(1);
 
 	auto * title = new QLabel(QStringLiteral("Prismatik"), bar);
